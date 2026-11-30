@@ -1,0 +1,167 @@
+/* kelas_saya.css  (folder pengajar) */
+
+:root {
+    --bg: #eef2f6;
+    --kartu: #ffffff;
+    --teks: #1b2733;
+    --teks-redup: #5b6b7a;
+    --garis: #d5dde5;
+    --aksen: #1f6f8b;
+    --aksen-gelap: #175468;
+    --bahaya: #b83b3b;
+    --bahaya-gelap: #8f2d2d;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0 auto;
+    padding: 32px 20px 48px;
+    max-width: 860px;
+    background: var(--bg);
+    color: var(--teks);
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    line-height: 1.5;
+}
+
+h1 {
+    margin: 0 0 6px;
+    font-size: 1.9rem;
+    font-weight: 700;
+}
+
+.info-pengajar {
+    margin: 0 0 24px;
+    color: var(--teks-redup);
+}
+
+.info-pengajar b {
+    color: var(--teks);
+}
+
+/* Satu kelas = satu kartu */
+.kelas-card {
+    margin-bottom: 18px;
+    padding: 18px 20px;
+    background: var(--kartu);
+    border: 1px solid var(--garis);
+    border-left: 5px solid var(--aksen);
+    border-radius: 6px;
+}
+
+.kelas-card h2 {
+    margin: 0 0 12px;
+    font-size: 1.3rem;
+}
+
+.jumlah {
+    margin-left: 6px;
+    color: var(--teks-redup);
+    font-size: 0.95rem;
+    font-weight: 400;
+}
+
+.kosong {
+    margin: 0;
+    color: var(--teks-redup);
+    font-style: italic;
+}
+
+/* Tabel siswa */
+.tabel-wrap {
+    overflow-x: auto;
+}
+
+.kelas-card table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.kelas-card th,
+.kelas-card td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--garis);
+    vertical-align: middle;
+}
+
+.kelas-card th {
+    background: #f5f8fb;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.kelas-card tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.kelas-card form {
+    margin: 0;
+}
+
+/* Tombol Keluarkan */
+button {
+    padding: 6px 14px;
+    background: var(--bahaya);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+button:hover {
+    background: var(--bahaya-gelap);
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #f2b705;
+    outline-offset: 2px;
+}
+
+/* Link navigasi di bawah */
+.menu-bawah {
+    margin-top: 24px;
+}
+
+.menu-bawah a {
+    display: inline-block;
+    margin-right: 10px;
+    padding: 8px 16px;
+    background: var(--aksen);
+    color: #fff;
+    border-radius: 4px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.menu-bawah a:hover {
+    background: var(--aksen-gelap);
+}
+
+.menu-bawah a.sekunder {
+    background: transparent;
+    color: var(--aksen);
+    border: 1px solid var(--aksen);
+}
+
+.menu-bawah a.sekunder:hover {
+    background: #e2eef3;
+}
+
+@media (max-width: 520px) {
+    body {
+        padding: 20px 12px 36px;
+    }
+
+    .kelas-card {
+        padding: 14px;
+    }
+}
