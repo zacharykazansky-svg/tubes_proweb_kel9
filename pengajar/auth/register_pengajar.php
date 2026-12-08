@@ -1,87 +1,56 @@
 <?php
 include "../../config/koneksi.php";
-
 global $db;
-
-// Membuat error database dilempar sebagai exception
-// supaya bisa ditangkap oleh try-catch di bawah
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $pesan = "";
 $nomor_baru = "";
+$daftar_pendidikan = ['D3', 'D4', 'S1', 'S2', 'S3'];
 
 if (isset($_POST['submit'])) {
 
     $nama       = trim($_POST['nama']);
     $username   = trim($_POST['username']);
     $email      = trim($_POST['email']);
+    $password   = $_POST['password'];
+    $konfirmasi = $_POST['konfirmasi'];
+    $pendidikan = $_POST['pendidikan'] ?? '';
 
-    // Password di-hash, tidak disimpan mentah
-    $password   = password_hash($_POST['password'], PASSWORD_DEFAULT);
-
-    $pendidikan = $_POST['pendidikan'];
-
-    $valid = ['D3', 'D4', 'S1', 'S2', 'S3'];
-
-    // in_array(nilai, array, true) mengecek apakah nilai ada di dalam array.
-    // Tanda ! di depan artinya "TIDAK" (kebalikan).
-    // Jadi: "kalau $pendidikan TIDAK ada di daftar $valid".
-    // Parameter true = pencocokan ketat (tipe data juga harus sama).
-    //
-    // Kenapa perlu dicek, padahal dropdown sudah membatasi pilihan?
-    // Karena orang bisa mengubah form lewat Inspect Element atau tool lain
-    // lalu mengirim nilai aneh. Validasi di server ini pengamannya.
-    if (!in_array($pendidikan, $valid, true)) {
-
+    // ---------- VALIDASI SERVER ----------
+    if ($nama === "" || strlen($nama) > 100) {
+        $pesan = "Nama wajib diisi (maksimal 100 karakter).";
+    } elseif (!preg_match('/^[A-Za-z0-9_.]{3,30}$/', $username)) {
+        $pesan = "Username 3-30 karakter, hanya huruf, angka, _ dan .";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $pesan = "Format email tidak valid.";
+    } elseif (strlen($password) < 8) {
+        $pesan = "Password minimal 8 karakter.";
+    } elseif ($password !== $konfirmasi) {
+        $pesan = "Konfirmasi password tidak sama.";
+    } elseif (!in_array($pendidikan, $daftar_pendidikan, true)) {
         $pesan = "Pendidikan tidak valid.";
     } else {
-        // Nomor sementara (7 karakter): "X" + 6 karakter acak.
-        // Dipakai agar kolom nomor_pengajar tidak kosong/duplikat
-        // saat INSERT pertama (nomor asli butuh id dulu).
+        $hash = password_hash($password, PASSWORD_DEFAULT);
         $sementara = "X" . bin2hex(random_bytes(3));
 
         try {
-            // Mulai transaksi: semua query dianggap satu kesatuan.
-            // Kalau ada yang gagal, semua bisa dibatalkan (rollback).
             mysqli_begin_transaction($db);
 
-            // ---------- LANGKAH 1: Simpan data pengajar ----------
-            // Tanda ? adalah placeholder (diisi aman di baris berikutnya)
-            // untuk mencegah SQL Injection. 
-            $stmt = mysqli_prepare(
-                $db,
-                "INSERT INTO pengajar (nama, username, email, password, nomor_pengajar, pendidikan)
-                 VALUES (?, ?, ?, ?, ?, ?)"
-            );
-
-            // "ssssss" = enam data, semuanya string.
-            // Urutan variabel harus sama dengan urutan tanda ? di atas.
-            mysqli_stmt_bind_param($stmt, "ssssss", $nama, $username, $email, $password, $sementara, $pendidikan);
+            $stmt = mysqli_prepare($db, "INSERT INTO pengajar (nama, username, email, password, nomor_pengajar, pendidikan) VALUES (?, ?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($stmt, "ssssss", $nama, $username, $email, $hash, $sementara, $pendidikan);
             mysqli_stmt_execute($stmt);
 
-            // ---------- LANGKAH 2: Buat nomor pengajar asli ----------
-            // Ambil id yang baru dibuat otomatis oleh database
-            $id             = mysqli_insert_id($db);
-
-            // Format: "PG" + tahun 2 digit + id 3 digit.
-            // str_pad() menambah angka 0 di depan sampai 3 digit
-            // (id 1 jadi "001"). Contoh hasil: PG26001
+            // Nomor pengajar: PG + tahun + id, contoh PG26001
+            $id = mysqli_insert_id($db);
             $nomor_pengajar = "PG" . date("y") . str_pad($id, 3, "0", STR_PAD_LEFT);
 
-            // ---------- LANGKAH 3: Ganti nomor sementara ----------
-            // "si" = parameter pertama string, kedua integer
             $stmt2 = mysqli_prepare($db, "UPDATE pengajar SET nomor_pengajar = ? WHERE id = ?");
             mysqli_stmt_bind_param($stmt2, "si", $nomor_pengajar, $id);
             mysqli_stmt_execute($stmt2);
 
-            // Semua berhasil -> simpan permanen
             mysqli_commit($db);
-
-            // Simpan nomor untuk ditampilkan di halaman sukses
             $nomor_baru = $nomor_pengajar;
         } catch (mysqli_sql_exception $e) {
-            // Ada error (misalnya username/email sudah dipakai)
-            // -> batalkan semua perubahan
             mysqli_rollback($db);
             $pesan = "Gagal mendaftar. Username atau email mungkin sudah dipakai.";
         }
@@ -89,13 +58,16 @@ if (isset($_POST['submit'])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Pengajar</title>
     <link rel="stylesheet" href="../../assets/css/pengajar/register_pengajar.css">
+    <style>
+        .error-js { color: red; font-size: 13px; display: block; }
+    </style>
 </head>
 
 <body>
@@ -103,47 +75,37 @@ if (isset($_POST['submit'])) {
         <div class="form-daftar">
 
             <?php if ($nomor_baru): ?>
-                <!-- ===== TAMPILAN JIKA BERHASIL (muncul kalau $nomor_baru terisi) ===== -->
                 <h1>Pendaftaran Berhasil!</h1>
                 <p>Nomor pengajar kamu: <b><?= htmlspecialchars($nomor_baru) ?></b></p>
                 <p><i>Simpan nomor ini, dibutuhkan saat login.</i></p>
                 <a href="login_pengajar.php">Lanjut ke Login</a>
 
             <?php else: ?>
-                <!-- ===== TAMPILAN FORM (halaman pertama dibuka / pendaftaran gagal) ===== -->
-                <form action="" method="POST">
+                <form action="" method="POST" id="form-daftar" novalidate>
                     <h1>Daftar</h1>
 
-                    <!-- Pesan error merah, hanya muncul kalau $pesan tidak kosong -->
                     <?php if ($pesan): ?>
                         <p style="color:red;"><?= htmlspecialchars($pesan) ?></p>
                     <?php endif; ?>
 
                     <label for="nama">Nama</label>
-                    <input type="text" name="nama" id="nama" placeholder="masukkan nama" required><br>
+                    <input type="text" name="nama" id="nama" placeholder="masukkan nama" value="<?= htmlspecialchars($_POST['nama'] ?? '') ?>"><br>
 
                     <label for="username">Username</label>
-                    <input type="text" name="username" id="username" placeholder="masukkan username" autocomplete="off" required><br>
+                    <input type="text" name="username" id="username" autocomplete="off" placeholder="masukkan username" value="<?= htmlspecialchars($_POST['username'] ?? '') ?>"><br>
 
-                    <label for="email">Email </label>
-                    <input type="email" name="email" id="email" placeholder="masukkan email" required><br>
+                    <label for="email">Email</label>
+                    <input type="email" name="email" id="email" placeholder="masukkan email" value="<?= htmlspecialchars($_POST['email'] ?? '') ?>"><br>
 
-                    <label for="password">Password </label>
-                    <input type="password" name="password" id="password" placeholder="masukkan password" autocomplete="new-password" required><br>
+                    <label for="password">Password</label>
+                    <input type="password" name="password" id="password" autocomplete="new-password" placeholder="minimal 8 karakter"><br>
 
-                    <!-- Dropdown pilihan pendidikan.
-                         name="pendidikan" -> dibaca PHP lewat $_POST['pendidikan']
-                         value="D3" dst. -> nilai yang dikirim ke PHP
-                         disabled selected -> opsi petunjuk, tampil di awal
-                         tapi tidak bisa dipilih ulang -->
                     <label for="pendidikan">Pendidikan Terakhir</label>
-                    <select name="pendidikan" id="pendidikan" required>
-                        <option value="" disabled selected>-- Pilih Pendidikan --</option>
-                        <option value="D3">D3</option>
-                        <option value="D4">D4</option>
-                        <option value="S1">S1</option>
-                        <option value="S2">S2</option>
-                        <option value="S3">S3</option>
+                    <select name="pendidikan" id="pendidikan">
+                        <option value="">-- Pilih Pendidikan --</option>
+                        <?php foreach ($daftar_pendidikan as $p): ?>
+                            <option value="<?= $p ?>" <?= ($_POST['pendidikan'] ?? '') === $p ? 'selected' : '' ?>><?= $p ?></option>
+                        <?php endforeach; ?>
                     </select>
 
                     <p><i>Nomor pengajar akan dibuat otomatis setelah daftar, contoh: PG26001</i></p>
@@ -158,6 +120,9 @@ if (isset($_POST['submit'])) {
 
         </div>
     </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="../../assets/js/pengajar/validasi_register.js"></script>
 </body>
 
 </html>

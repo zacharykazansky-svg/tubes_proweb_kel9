@@ -340,3 +340,45 @@ a:focus-visible {
         padding: 14px;
     }
 }
+.form-cari {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 500px;
+    margin: 16px 0;
+}
+
+.form-cari input {
+    flex: 1;
+    min-width: 200px;
+    padding: 10px 14px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.form-cari input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.form-cari button,
+.form-cari a {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.form-cari button {
+    background: #2563eb;
+    color: white;
+}
+
+.form-cari a {
+    background: #e5e7eb;
+    color: #333;
+}

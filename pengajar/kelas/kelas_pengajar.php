@@ -9,7 +9,7 @@ global $db;
 
 // Kalau belum login sebagai pengajar, kembalikan ke halaman login
 if (!isset($_SESSION['id_pengajar'])) {
-    header("Location: ..auth/login_pengajar.php");
+    header("Location: ../auth/login_pengajar.php");
     exit;
 }
 
@@ -42,8 +42,9 @@ mysqli_stmt_execute($qp);
 $dataPengajar  = mysqli_fetch_assoc(mysqli_stmt_get_result($qp));
 $foto_pengajar = $dataPengajar['foto'] ?? "";
 
-// Mengambil semua kelas milik pengajar ini beserta siswanya.
-// LEFT JOIN dipakai supaya kelas yang belum punya siswa tetap muncul.
+$cari = trim($_GET['cari'] ?? '');
+$pola = "%$cari%";
+
 $stmt = mysqli_prepare(
     $db,
     "SELECT kelas.id AS kelas_id, kelas.nama_kelas,
@@ -53,9 +54,10 @@ $stmt = mysqli_prepare(
      LEFT JOIN kelas_siswa ON kelas_siswa.kelas_id = kelas.id
      LEFT JOIN siswa       ON siswa.id = kelas_siswa.siswa_id
      WHERE kelas.pengajar_id = ?
+       AND (kelas.nama_kelas LIKE ? OR siswa.nama LIKE ? OR siswa.nomor_siswa LIKE ?)
      ORDER BY kelas.nama_kelas, siswa.id"
 );
-mysqli_stmt_bind_param($stmt, "i", $_SESSION['id_pengajar']);
+mysqli_stmt_bind_param($stmt, "isss", $_SESSION['id_pengajar'], $pola, $pola, $pola);
 mysqli_stmt_execute($stmt);
 $hasil = mysqli_stmt_get_result($stmt);
 
@@ -110,9 +112,14 @@ while ($row = mysqli_fetch_assoc($hasil)) {
             <?= htmlspecialchars($pesan['isi']) ?>
         </div>
     <?php endif; ?>
-
+    
+    <form method="GET" class="form-cari">
+        <input type="text" name="cari" placeholder="Cari siswa, nomor, atau kelas..." value="<?= htmlspecialchars($cari) ?>">
+        <button type="submit">Cari</button>
+        <a href="kelas_pengajar.php">Reset</a>
+    </form>
     <?php if (empty($daftar)): ?>
-        <p class="kosong">Kamu belum membuat kelas.</p>
+        <p class="kosong"><?= $cari !== '' ? 'Tidak ditemukan.' : 'Kamu belum membuat kelas.' ?></p>
     <?php endif; ?>
 
     <!-- Satu kartu untuk setiap kelas -->

@@ -1,10 +1,6 @@
 <?php
 include "../../config/koneksi.php";
 global $db;
-
-// Mengaktifkan mode error untuk mysqli supaya error database
-// dilempar sebagai exception, sehingga bisa ditangkap dengan try-catch.
-// Tanpa ini, error MySQL hanya jadi warning dan tidak masuk ke catch.
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $pesan = "";
@@ -12,86 +8,62 @@ $nomor_baru = "";
 
 if (isset($_POST['submit'])) {
 
-    // Ambil data dari form. trim() menghapus spasi di awal/akhir input.
-    $nama     = trim($_POST['nama']);
-    $username = trim($_POST['username']);
-    $email    = trim($_POST['email']);
+    $nama       = trim($_POST['nama']);
+    $username   = trim($_POST['username']);
+    $email      = trim($_POST['email']);
+    $password   = $_POST['password'];
+    $konfirmasi = $_POST['konfirmasi'];
 
-    // Password TIDAK disimpan mentah. password_hash() mengubahnya
-    // menjadi hash yang aman (tidak bisa dibalik ke password asli).
-    $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
+    // ---------- VALIDASI SERVER (tetap wajib) ----------
+    if ($nama === "" || strlen($nama) > 100) {
+        $pesan = "Nama wajib diisi (maksimal 100 karakter).";
+    } elseif (!preg_match('/^[A-Za-z0-9_.]{3,30}$/', $username)) {
+        $pesan = "Username 3-30 karakter, hanya huruf, angka, _ dan .";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $pesan = "Format email tidak valid.";
+    } elseif (strlen($password) < 8) {
+        $pesan = "Password minimal 8 karakter.";
+    } elseif ($password !== $konfirmasi) {
+        $pesan = "Konfirmasi password tidak sama.";
+    } else {
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $sementara = "X" . bin2hex(random_bytes(3));
 
-    // Nomor sementara (7 karakter): huruf "X" + 6 karakter acak (hex).
-    // Dibutuhkan karena kolom nomor_siswa tidak boleh kosong/duplikat
-    // saat INSERT pertama, padahal nomor asli baru bisa dibuat setelah
-    // kita tahu id siswa-nya.
-    $sementara = "X" . bin2hex(random_bytes(3));
+        try {
+            mysqli_begin_transaction($db);
 
-    // try-catch: jalankan proses, kalau ada error database lompat ke catch
-    try {
-        // Mulai transaksi: semua query di bawah dianggap satu kesatuan.
-        // Kalau salah satu gagal, semuanya bisa dibatalkan (rollback).
-        mysqli_begin_transaction($db);
+            $stmt = mysqli_prepare($db, "INSERT INTO siswa (nama, username, email, password, nomor_siswa) VALUES (?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($stmt, "sssss", $nama, $username, $email, $hash, $sementara);
+            mysqli_stmt_execute($stmt);
 
-        // ---------- LANGKAH 1: Simpan data siswa ----------
-        // Prepared statement: tanda "?" adalah placeholder yang diisi
-        // belakangan. Ini mencegah SQL Injection.
-        $query = "INSERT INTO siswa (nama, username, email, password, nomor_siswa)
-             VALUES (?, ?, ?, ?, ?)";
-        $stmt = mysqli_prepare(
-            $db,
-            $query
-        );
+            // Nomor siswa: SW + tahun + id, contoh SW26001
+            $id = mysqli_insert_id($db);
+            $nomor_siswa = "SW" . date("y") . str_pad($id, 3, "0", STR_PAD_LEFT);
 
-        // Mengisi 5 placeholder dengan variabel.
-        // "sssss" = kelima data bertipe string (s = string).
-        mysqli_stmt_bind_param($stmt, "sssss", $nama, $username, $email, $password, $sementara);
+            $stmt2 = mysqli_prepare($db, "UPDATE siswa SET nomor_siswa = ? WHERE id = ?");
+            mysqli_stmt_bind_param($stmt2, "si", $nomor_siswa, $id);
+            mysqli_stmt_execute($stmt2);
 
-        // Jalankan query INSERT
-        mysqli_stmt_execute($stmt);
-
-        // ---------- LANGKAH 2: Buat nomor siswa asli ----------
-        // Ambil id yang baru saja dibuat otomatis (AUTO_INCREMENT)
-        $id = mysqli_insert_id($db);
-
-        // Format: "SW" + tahun 2 digit + id 3 digit
-        // date("y")  -> tahun 2 digit, contoh 26
-        // str_pad()  -> menambah angka 0 di depan sampai 3 digit
-        //               (id 1 jadi "001")
-        // Hasil contoh: SW26001
-        $nomor_siswa = "SW" . date("y") . str_pad($id, 3, "0", STR_PAD_LEFT);
-
-        // ---------- LANGKAH 3: Ganti nomor sementara ----------
-        // UPDATE nomor_siswa dari nomor sementara ke nomor yang asli
-        $stmt2 = mysqli_prepare($db, "UPDATE siswa SET nomor_siswa = ? WHERE id = ?");
-
-        // "si" = parameter pertama string (s), kedua integer (i)
-        mysqli_stmt_bind_param($stmt2, "si", $nomor_siswa, $id);
-        mysqli_stmt_execute($stmt2);
-
-        // Semua query berhasil -> simpan permanen ke database
-        mysqli_commit($db);
-
-        // Simpan nomor siswa untuk ditampilkan di halaman sukses
-        $nomor_baru = $nomor_siswa;
-    } catch (mysqli_sql_exception $e) {
-        // Ada error (misalnya username/email sudah dipakai karena
-        // kolomnya UNIQUE) -> batalkan semua perubahan transaksi
-        mysqli_rollback($db);
-
-        // Pesan error yang ramah untuk pengguna
-        $pesan = "Gagal mendaftar. Username atau email mungkin sudah dipakai.";
+            mysqli_commit($db);
+            $nomor_baru = $nomor_siswa;
+        } catch (mysqli_sql_exception $e) {
+            mysqli_rollback($db);
+            $pesan = "Gagal mendaftar. Username atau email mungkin sudah dipakai.";
+        }
     }
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Siswa</title>
     <link rel="stylesheet" href="../../assets/css/siswa/register_siswa.css">
+    <style>
+        .error-js { color: red; font-size: 13px; display: block; }
+    </style>
 </head>
 
 <body>
@@ -100,14 +72,13 @@ if (isset($_POST['submit'])) {
 
             <?php if ($nomor_baru): ?>
                 <h1>Pendaftaran Berhasil!</h1>
-
-                <!-- htmlspecialchars() mengamankan output dari serangan XSS -->
                 <p>Nomor siswa kamu: <b><?= htmlspecialchars($nomor_baru) ?></b></p>
                 <p><i>Simpan nomor ini, dibutuhkan saat login.</i></p>
                 <a href="login_siswa.php">Lanjut ke Login</a>
 
             <?php else: ?>
-                <form action="" method="POST">
+                <!-- novalidate: matikan popup bawaan browser, diganti jQuery -->
+                <form action="" method="POST" id="form-daftar" novalidate>
                     <h1>Daftar</h1>
 
                     <?php if ($pesan): ?>
@@ -115,16 +86,16 @@ if (isset($_POST['submit'])) {
                     <?php endif; ?>
 
                     <label for="nama">Nama</label>
-                    <input type="text" name="nama" id="nama" placeholder="masukkan nama" required><br>
+                    <input type="text" name="nama" id="nama" placeholder="masukkan nama" value="<?= htmlspecialchars($_POST['nama'] ?? '') ?>"><br>
 
                     <label for="username">Username</label>
-                    <input type="text" name="username" id="username" autocomplete="off" placeholder="masukkan username" required><br>
+                    <input type="text" name="username" id="username" autocomplete="off" placeholder="masukkan username" value="<?= htmlspecialchars($_POST['username'] ?? '') ?>"><br>
 
-                    <label for="email">Email </label>
-                    <input type="email" name="email" id="email" placeholder="masukkan email" required><br>
+                    <label for="email">Email</label>
+                    <input type="email" name="email" id="email" placeholder="masukkan email" value="<?= htmlspecialchars($_POST['email'] ?? '') ?>"><br>
 
-                    <label for="password">Password </label>
-                    <input type="password" name="password" id="password" autocomplete="new-password" placeholder="masukkan password" required><br>
+                    <label for="password">Password</label>
+                    <input type="password" name="password" id="password" autocomplete="new-password" placeholder="minimal 8 karakter"><br>
 
                     <p><i>Nomor siswa akan dibuat otomatis setelah daftar, contoh: SW26001</i></p>
 
@@ -139,6 +110,8 @@ if (isset($_POST['submit'])) {
 
         </div>
     </div>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="../../assets/js/siswa/validasi_register.js"></script>
 </body>
 
 </html>

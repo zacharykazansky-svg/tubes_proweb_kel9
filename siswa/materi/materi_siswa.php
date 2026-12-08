@@ -7,19 +7,46 @@ if (!isset($_SESSION['id_siswa'])) {
     header("Location: ../auth/login_siswa.php");
     exit;
 }
+$id_siswa = $_SESSION['id_siswa'];
 
-$stmt = mysqli_prepare(
-    $db,
-    "SELECT materi.judul, materi.deskripsi, materi.file, materi.dibuat_pada, kelas.nama_kelas
+// Kirim komentar
+if (isset($_POST['kirim'])) {
+    $materi_id = (int) $_POST['materi_id'];
+    $isi = trim($_POST['isi']);
+
+    if ($isi !== '') {
+        // INSERT hanya terjadi kalau siswa memang anggota kelas materi itu
+        $stmt = mysqli_prepare($db,
+            "INSERT INTO komentar (materi_id, siswa_id, isi)
+             SELECT materi.id, kelas_siswa.siswa_id, ?
+             FROM materi
+             JOIN kelas_siswa ON kelas_siswa.kelas_id = materi.kelas_id
+             WHERE materi.id = ? AND kelas_siswa.siswa_id = ?");
+        mysqli_stmt_bind_param($stmt, "sii", $isi, $materi_id, $id_siswa);
+        mysqli_stmt_execute($stmt);
+    }
+    header("Location: materi_siswa.php");
+    exit;
+}
+
+$stmt = mysqli_prepare($db,
+    "SELECT materi.id, materi.judul, materi.deskripsi, materi.file, materi.dibuat_pada, kelas.nama_kelas
      FROM materi
      JOIN kelas       ON kelas.id = materi.kelas_id
      JOIN kelas_siswa ON kelas_siswa.kelas_id = kelas.id
      WHERE kelas_siswa.siswa_id = ?
-     ORDER BY kelas.nama_kelas, materi.dibuat_pada DESC"
-);
-mysqli_stmt_bind_param($stmt, "i", $_SESSION['id_siswa']);
+     ORDER BY kelas.nama_kelas, materi.dibuat_pada DESC");
+mysqli_stmt_bind_param($stmt, "i", $id_siswa);
 mysqli_stmt_execute($stmt);
 $materi = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+
+// Komentar yang sudah diterima, ditambah komentar milik sendiri
+$q = mysqli_prepare($db,
+    "SELECT komentar.*, siswa.nama
+     FROM komentar
+     JOIN siswa ON siswa.id = komentar.siswa_id
+     WHERE komentar.materi_id = ? AND (komentar.status = 'diterima' OR komentar.siswa_id = ?)
+     ORDER BY komentar.dibuat_pada");
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -45,6 +72,28 @@ $materi = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
             <?php if ($m['file']): ?>
                 <p><a href="../../uploads/materi/<?= htmlspecialchars($m['file']) ?>" target="_blank">Unduh lampiran</a></p>
             <?php endif; ?>
+
+            <h3>Komentar</h3>
+            <?php
+            mysqli_stmt_bind_param($q, "ii", $m['id'], $id_siswa);
+            mysqli_stmt_execute($q);
+            foreach (mysqli_stmt_get_result($q) as $k):
+            ?>
+                <p>
+                    <b><?= htmlspecialchars($k['nama']) ?>:</b> <?= htmlspecialchars($k['isi']) ?>
+                    <?php if ($k['status'] !== 'diterima'): ?>
+                        <i>(<?= $k['status'] ?>)</i>
+                    <?php elseif ($k['balasan']): ?>
+                        <br>↳ <b>Pengajar:</b> <?= htmlspecialchars($k['balasan']) ?>
+                    <?php endif; ?>
+                </p>
+            <?php endforeach; ?>
+
+            <form method="POST">
+                <input type="hidden" name="materi_id" value="<?= $m['id'] ?>">
+                <input type="text" name="isi" placeholder="Tulis komentar..." required>
+                <button type="submit" name="kirim">Kirim</button>
+            </form>
         </div>
     <?php endforeach; ?>
 

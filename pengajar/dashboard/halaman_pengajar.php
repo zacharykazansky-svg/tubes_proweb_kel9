@@ -24,6 +24,7 @@ if (!isset($_SESSION['id_pengajar'])) {
         <li><a href="../kelas/buat_kelas.php">Buat Kelas</a></li>
         <li><a href="../kelas/kelas_pengajar.php">Kelas Saya</a></li>
         <li><a href="../materi/buat_materi.php">Buat Materi</a></li>
+        <li><a href="../materi/moderasi_komentar.php">Moderasi Komentar</a></li>
         <li><a href="../tugas/buat_tugas.php">Buat Tugas</a></li>
         <li><a href="../tugas/cek_jawaban.php">Cek Jawaban</a></li>
         <li><a href="logout_pengajar.php">Logout</a></li>
