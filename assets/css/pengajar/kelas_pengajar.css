@@ -1,0 +1,342 @@
+/* kelas_saya.css  (folder pengajar) */
+
+:root {
+    --bg: #eef2f6;
+    --kartu: #ffffff;
+    --teks: #1b2733;
+    --teks-redup: #5b6b7a;
+    --garis: #d5dde5;
+    --aksen: #1f6f8b;
+    --aksen-gelap: #175468;
+    --bahaya: #b83b3b;
+    --bahaya-gelap: #8f2d2d;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0 auto;
+    padding: 32px 20px 48px;
+    max-width: 860px;
+    background: var(--bg);
+    color: var(--teks);
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    line-height: 1.5;
+}
+
+h1 {
+    margin: 0 0 6px;
+    font-size: 1.9rem;
+    font-weight: 700;
+}
+
+.info-pengajar {
+    margin: 0 0 24px;
+    color: var(--teks-redup);
+}
+
+.info-pengajar b {
+    color: var(--teks);
+}
+
+/* Satu kelas = satu kartu */
+.kelas-card {
+    margin-bottom: 18px;
+    padding: 18px 20px;
+    background: var(--kartu);
+    border: 1px solid var(--garis);
+    border-left: 5px solid var(--aksen);
+    border-radius: 6px;
+}
+
+.kelas-card h2 {
+    margin: 0 0 12px;
+    font-size: 1.3rem;
+}
+
+.jumlah {
+    margin-left: 6px;
+    color: var(--teks-redup);
+    font-size: 0.95rem;
+    font-weight: 400;
+}
+
+.kosong {
+    margin: 0;
+    color: var(--teks-redup);
+    font-style: italic;
+}
+
+/* Tabel siswa */
+.tabel-wrap {
+    overflow-x: auto;
+}
+
+.kelas-card table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.kelas-card th,
+.kelas-card td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--garis);
+    vertical-align: middle;
+}
+
+.kelas-card th {
+    background: #f5f8fb;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.kelas-card tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.kelas-card form {
+    margin: 0;
+}
+
+/* ===== FOTO SISWA DI TABEL (perbaikan foto terlalu besar) ===== */
+/* Selector "td img" mengenai gambar apa pun di dalam tabel,
+   jadi tetap bekerja walaupun nama class di PHP berbeda. */
+.kelas-card td img,
+.foto-siswa {
+    display: block;
+    width: 40px;
+    height: 40px;
+    max-width: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #ccc;
+}
+
+/* Placeholder kalau siswa belum punya foto (huruf pertama nama) */
+.foto-siswa-kosong {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ddd;
+    color: #555;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Tombol Keluarkan */
+button {
+    padding: 6px 14px;
+    background: var(--bahaya);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+button:hover {
+    background: var(--bahaya-gelap);
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #f2b705;
+    outline-offset: 2px;
+}
+
+/* Link navigasi di bawah */
+.menu-bawah {
+    margin-top: 24px;
+}
+
+.menu-bawah a {
+    display: inline-block;
+    margin-right: 10px;
+    padding: 8px 16px;
+    background: var(--aksen);
+    color: #fff;
+    border-radius: 4px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.menu-bawah a:hover {
+    background: var(--aksen-gelap);
+}
+
+.menu-bawah a.sekunder {
+    background: transparent;
+    color: var(--aksen);
+    border: 1px solid var(--aksen);
+}
+
+.menu-bawah a.sekunder:hover {
+    background: #e2eef3;
+}
+
+/* Baris aksi: tombol Lihat Kelas dan Hapus sejajar
+   (sebelumnya .aksi ditulis dua kali, sekarang digabung) */
+.aksi {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.aksi form {
+    margin: 0;
+}
+
+.btn-lihat {
+    display: inline-block;
+    padding: 6px 14px;
+    background: #2b8a5a;
+    color: #fff;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.btn-lihat:hover {
+    background: #23734a;
+}
+
+.btn-hapus {
+    background: #d93025;
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.btn-hapus:hover {
+    background: #b3261e;
+}
+
+.foto-kecil,
+.foto-kecil-kosong {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.foto-kecil {
+    display: block;
+    object-fit: cover;
+    border: 1px solid #ccc;
+}
+
+.foto-kecil-kosong {
+    background: #ddd;
+    color: #555;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Baris pengajar: foto di kiri, teks di kanan */
+.pengajar-baris {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0;
+}
+
+.pengajar-baris .info-pengajar {
+    margin: 0;
+}
+
+.foto-pengajar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #ccc;
+    flex-shrink: 0;
+}
+
+.foto-pengajar-kosong {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #ddd;
+    color: #555;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Kotak pesan sukses / gagal */
+.pesan {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin: 12px 0;
+}
+
+.pesan.sukses {
+    background: #e6f4ea;
+    color: #1e6b34;
+    border: 1px solid #b7dfc3;
+}
+
+.pesan.gagal {
+    background: #fce8e6;
+    color: #a50e0e;
+    border: 1px solid #f5c2be;
+}
+
+/* Area tabel yang bisa di-scroll */
+.tabel-scroll {
+    max-height: 420px;
+    overflow-y: auto;
+    border: 1px solid #e3e8ee;
+    border-radius: 8px;
+}
+
+.tabel-scroll table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tabel-scroll th,
+.tabel-scroll td {
+    padding: 10px 12px;
+    text-align: left;
+}
+
+.tabel-scroll thead th {
+    position: sticky;
+    top: 0;
+    background: #f4f7fa;
+    z-index: 1;
+}
+
+.tabel-scroll tbody tr+tr td {
+    border-top: 1px solid #eef1f4;
+}
+
+@media (max-width: 520px) {
+    body {
+        padding: 20px 12px 36px;
+    }
+
+    .kelas-card {
+        padding: 14px;
+    }
+}

@@ -1,0 +1,39 @@
+ .pesan {
+     padding: 10px 14px;
+     border-radius: 6px;
+     margin: 12px 0;
+ }
+
+ .pesan.sukses {
+     background: #e6f4ea;
+     color: #1e6b34;
+     border: 1px solid #b7dfc3;
+ }
+
+ .pesan.gagal {
+     background: #fce8e6;
+     color: #a50e0e;
+     border: 1px solid #f5c2be;
+ }
+
+ .form-nilai {
+     display: flex;
+     gap: 6px;
+     align-items: center;
+     margin: 0;
+ }
+
+ .form-nilai input[type=number] {
+     width: 70px;
+     padding: 4px;
+ }
+
+ .belum-dinilai {
+     color: #b26a00;
+     font-size: 12px;
+ }
+
+ .sudah-dinilai {
+     color: #1e6b34;
+     font-size: 12px;
+ }

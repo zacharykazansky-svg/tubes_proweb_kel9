@@ -1,0 +1,287 @@
+/* gabung_kelas.css  (folder siswa) */
+
+:root {
+    --bg: #eef2f6;
+    --kartu: #ffffff;
+    --teks: #1b2733;
+    --teks-redup: #5b6b7a;
+    --garis: #d5dde5;
+    --aksen: #1f6f8b;
+    --aksen-gelap: #175468;
+    --sukses: #2f8f5b;
+    --sukses-bg: #e6f4ec;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0 auto;
+    padding: 32px 20px 48px;
+    max-width: 860px;
+    background: var(--bg);
+    color: var(--teks);
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    line-height: 1.5;
+}
+
+h1 {
+    margin: 0 0 20px;
+    font-size: 1.9rem;
+    font-weight: 700;
+}
+
+/* Pesan setelah menekan Gabung */
+.pesan {
+    margin: 0 0 20px;
+    padding: 10px 14px;
+    background: var(--sukses-bg);
+    border-left: 4px solid var(--sukses);
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+/* Satu kelas = satu kartu */
+.kelas-card {
+    margin-bottom: 18px;
+    padding: 18px 20px;
+    background: var(--kartu);
+    border: 1px solid var(--garis);
+    border-left: 5px solid var(--garis);
+    border-radius: 6px;
+}
+
+/* Kelas yang sudah diikuti ditandai garis hijau di kiri */
+.kelas-card.sudah {
+    border-left-color: var(--sukses);
+}
+
+.kelas-card h2 {
+    margin: 0 0 6px;
+    font-size: 1.3rem;
+}
+
+.pengajar {
+    margin: 0 0 14px;
+    color: var(--teks-redup);
+}
+
+.pengajar b {
+    color: var(--teks);
+}
+
+.anggota-judul {
+    margin: 0 0 8px;
+    font-weight: 600;
+}
+
+.kosong {
+    margin: 0 0 8px;
+    color: var(--teks-redup);
+    font-style: italic;
+}
+
+/* Tabel siswa */
+.tabel-wrap {
+    overflow-x: auto;
+    margin-bottom: 14px;
+}
+
+.kelas-card table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.kelas-card th,
+.kelas-card td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--garis);
+}
+
+.kelas-card th {
+    background: #f5f8fb;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.kelas-card tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Bagian bawah kartu: tombol atau status */
+.aksi {
+    margin-top: 6px;
+}
+
+.aksi form {
+    margin: 0;
+}
+
+button {
+    padding: 9px 22px;
+    background: var(--aksen);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+button:hover {
+    background: var(--aksen-gelap);
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #f2b705;
+    outline-offset: 2px;
+}
+
+.status {
+    display: inline-block;
+    padding: 4px 12px;
+    background: var(--sukses-bg);
+    color: var(--sukses);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.kembali {
+    display: inline-block;
+    margin-top: 10px;
+    color: var(--aksen);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.kembali:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 520px) {
+    body {
+        padding: 20px 12px 36px;
+    }
+
+    .kelas-card {
+        padding: 14px;
+    }
+}
+
+.aksi {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-lihat {
+    display: inline-block;
+    padding: 6px 14px;
+    background: #2b8a5a;
+    color: #fff;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.btn-lihat:hover {
+    background: #23734a;
+}
+
+.pengajar-baris {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0;
+}
+
+.pengajar-baris .pengajar {
+    margin: 0;
+}
+
+.foto-pengajar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #ccc;
+    flex-shrink: 0;
+}
+
+.foto-pengajar-kosong {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #ddd;
+    color: #555;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.foto-kecil {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    /* foto dipotong rapi, tidak gepeng */
+    border: 1px solid #ccc;
+    display: block;
+}
+
+/* Pengganti foto: lingkaran abu-abu berisi huruf pertama nama */
+.foto-kecil-kosong {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ddd;
+    color: #555;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+/* Area tabel yang bisa di-scroll */
+.tabel-scroll {
+    max-height: 420px;
+    overflow-y: auto;
+    border: 1px solid #e3e8ee;
+    border-radius: 8px;
+}
+
+.tabel-scroll table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tabel-scroll th,
+.tabel-scroll td {
+    padding: 10px 12px;
+    text-align: left;
+}
+
+.tabel-scroll thead th {
+    position: sticky;
+    top: 0;
+    background: #f4f7fa;
+    z-index: 1;
+}
+
+.tabel-scroll tbody tr+tr td {
+    border-top: 1px solid #eef1f4;
+}
+
+/* Baris milik kita sendiri diberi tanda */
+.tabel-scroll tr.saya {
+    background: #e8f6ee;
+}
