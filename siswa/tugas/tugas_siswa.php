@@ -1,7 +1,9 @@
 <?php
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate");
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
+//menambahkan file functions.php yang berisi fungsi-fungsi 
 include "../../includes/functions.php";
 global $db;
 
@@ -70,17 +72,11 @@ if (isset($_POST['kirim'])) {
             }
         }
     }
-
-    // Redirect supaya refresh tidak mengirim ulang form
     header("Location: tugas_siswa.php");
     exit;
 }
 
-// =====================================================
-// [BARU] PROSES EDIT JAWABAN
-// Siswa boleh mengubah jawaban selama tenggat belum lewat
-// dan jawaban belum dinilai pengajar.
-// =====================================================
+// PROSES EDIT JAWABAN
 if (isset($_POST['edit'])) {
     // 1) Cek token CSRF
     if (!hash_equals($csrf_token, $_POST['csrf_token'] ?? '')) {
@@ -93,8 +89,6 @@ if (isset($_POST['edit'])) {
     $jawaban  = trim($_POST['jawaban']);
 
     // 2) Ambil jawaban lama + tenggat tugasnya.
-    //    "pengumpulan.siswa_id = ?" (dari session, bukan dari form) memastikan
-    //    siswa hanya bisa mengedit jawabannya SENDIRI, bukan milik siswa lain.
     $cek_tugas = mysqli_prepare(
         $db,
         "SELECT pengumpulan.id, pengumpulan.file, pengumpulan.nilai, tugas.tenggat
@@ -149,8 +143,6 @@ if (isset($_POST['edit'])) {
             }
         }
     }
-
-    // Redirect supaya refresh tidak mengirim ulang form
     header("Location: tugas_siswa.php");
     exit;
 }

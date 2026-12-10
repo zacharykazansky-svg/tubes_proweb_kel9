@@ -19,7 +19,7 @@ if (!isset($_SESSION['id_siswa'])) {
 <body>
     <h1>Selamat datang, <?= htmlspecialchars($_SESSION['username_siswa']); ?>!</h1>
     <p>Nomor siswa: <b><?= htmlspecialchars($_SESSION['nomor_siswa']); ?></b></p>
-
+    //link untuk ke berbagai fitur
     <ul>
         <li><a href="../profil/profil_siswa.php">Profil Saya</a></li>
         <li><a href="../kelas/gabung_kelas.php">Gabung Kelas</a></li>
