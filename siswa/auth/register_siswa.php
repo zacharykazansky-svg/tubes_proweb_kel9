@@ -1,20 +1,24 @@
 <?php
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 global $db;
+//mengaktifkan pelaporan error MySQLi
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $pesan = "";
 $nomor_baru = "";
 
+//lakukan jika tombol dengan name submit di tekan
 if (isset($_POST['submit'])) {
 
+    /*menyimpan inputan dengan name sesuai dengan 
+    nama kolom di tabel database*/
     $nama       = trim($_POST['nama']);
     $username   = trim($_POST['username']);
     $email      = trim($_POST['email']);
     $password   = $_POST['password'];
-    $konfirmasi = $_POST['konfirmasi'];
 
-    // ---------- VALIDASI SERVER (tetap wajib) ----------
+    // ---------- VALIDASI SERVER ----------
     if ($nama === "" || strlen($nama) > 100) {
         $pesan = "Nama wajib diisi (maksimal 100 karakter).";
     } elseif (!preg_match('/^[A-Za-z0-9_.]{3,30}$/', $username)) {
@@ -23,8 +27,6 @@ if (isset($_POST['submit'])) {
         $pesan = "Format email tidak valid.";
     } elseif (strlen($password) < 8) {
         $pesan = "Password minimal 8 karakter.";
-    } elseif ($password !== $konfirmasi) {
-        $pesan = "Konfirmasi password tidak sama.";
     } else {
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $sementara = "X" . bin2hex(random_bytes(3));
@@ -32,20 +34,25 @@ if (isset($_POST['submit'])) {
         try {
             mysqli_begin_transaction($db);
 
-            $stmt = mysqli_prepare($db, "INSERT INTO siswa (nama, username, email, password, nomor_siswa) VALUES (?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, "sssss", $nama, $username, $email, $hash, $sementara);
-            mysqli_stmt_execute($stmt);
+            //menyiapkan query sql
+            $tambah_data = mysqli_prepare($db, "INSERT INTO siswa (nama, username, email, password, nomor_siswa) VALUES (?, ?, ?, ?, ?)");
+            //memasukkan nilai variabel ke tanda ?
+            mysqli_stmt_bind_param($tambah_data, "sssss", $nama, $username, $email, $hash, $sementara);
+            //menjalankan query nya
+            mysqli_stmt_execute($tambah_data);
 
             // Nomor siswa: SW + tahun + id, contoh SW26001
             $id = mysqli_insert_id($db);
             $nomor_siswa = "SW" . date("y") . str_pad($id, 3, "0", STR_PAD_LEFT);
 
-            $stmt2 = mysqli_prepare($db, "UPDATE siswa SET nomor_siswa = ? WHERE id = ?");
-            mysqli_stmt_bind_param($stmt2, "si", $nomor_siswa, $id);
-            mysqli_stmt_execute($stmt2);
+            //mengganti nomor siswa sementara menjadi nomor baru
+            $update_nomor = mysqli_prepare($db, "UPDATE siswa SET nomor_siswa = ? WHERE id = ?");
+            mysqli_stmt_bind_param($update_nomor, "si", $nomor_siswa, $id);
+            mysqli_stmt_execute($update_nomor);
 
             mysqli_commit($db);
             $nomor_baru = $nomor_siswa;
+            //menangkap kesalahan lalu membatalkan register
         } catch (mysqli_sql_exception $e) {
             mysqli_rollback($db);
             $pesan = "Gagal mendaftar. Username atau email mungkin sudah dipakai.";
@@ -62,7 +69,11 @@ if (isset($_POST['submit'])) {
     <title>Daftar Siswa</title>
     <link rel="stylesheet" href="../../assets/css/siswa/register_siswa.css">
     <style>
-        .error-js { color: red; font-size: 13px; display: block; }
+        .error-js {
+            color: red;
+            font-size: 13px;
+            display: block;
+        }
     </style>
 </head>
 

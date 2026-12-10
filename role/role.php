@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pilih Role</title>
     <link rel="stylesheet" href="../assets/css/landing_page/role.css">
 </head>
-<body>
 
+<body>
     <div class="container">
         <div class="header">
             <h1>Selamat Datang</h1>
@@ -24,7 +25,6 @@
                     Login sebagai Pengajar
                 </a>
             </div>
-
             <div class="role-card">
                 <div class="role-icon">🎓</div>
                 <h2>Siswa</h2>
@@ -36,6 +36,6 @@
 
         </div>
     </div>
-
 </body>
+
 </html>

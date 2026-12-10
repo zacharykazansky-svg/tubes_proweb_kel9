@@ -11,11 +11,12 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+    padding: 30px 0;
 }
 
 .container {
     width: 90%;
-    max-width: 900px;
+    max-width: 1100px;
     text-align: center;
 }
 
@@ -37,12 +38,14 @@ body {
 .role-container {
     display: flex;
     justify-content: center;
+    flex-wrap: wrap;
     gap: 25px;
 }
 
 .role-card {
     background: white;
-    width: 350px;
+    flex: 1 1 260px;
+    max-width: 330px;
     padding: 35px 25px;
     border-radius: 18px;
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
@@ -88,19 +91,3 @@ body {
     background: #1d4ed8;
 }
 
-/* Tampilan untuk HP */
-@media (max-width: 650px) {
-    .role-container {
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .role-card {
-        width: 100%;
-        max-width: 350px;
-    }
-
-    .header h1 {
-        font-size: 28px;
-    }
-}

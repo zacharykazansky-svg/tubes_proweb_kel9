@@ -1,4 +1,5 @@
 <?php
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 
 global $db;
@@ -10,18 +11,18 @@ $sukses = false;
 // atau dari input hidden (POST) saat form dikirim.
 $token = $_POST['token'] ?? $_GET['token'] ?? '';
 
-// Token di database disimpan dalam bentuk hash, jadi di-hash dulu sebelum dicari.
+// menyimpan token di database dalam bentuk hash
 $token_hash = hash('sha256', $token);
 $sekarang   = date("Y-m-d H:i:s");
 
 // Token valid kalau: hash cocok DAN belum kedaluwarsa.
-$stmt = mysqli_prepare(
+$cek_token = mysqli_prepare(
     $db,
     "SELECT siswa_id FROM password_reset_siswa WHERE token_hash = ? AND kedaluwarsa > ?"
 );
-mysqli_stmt_bind_param($stmt, "ss", $token_hash, $sekarang);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
+mysqli_stmt_bind_param($cek_token, "ss", $token_hash, $sekarang);
+mysqli_stmt_execute($cek_token);
+$result = mysqli_stmt_get_result($cek_token);
 $data   = mysqli_fetch_assoc($result);
 
 $valid = (bool) $data;
@@ -39,14 +40,14 @@ if ($valid && isset($_POST['ganti'])) {
         $hash = password_hash($password_baru, PASSWORD_DEFAULT);
         $id   = $data['siswa_id'];
 
-        $update = mysqli_prepare($db, "UPDATE siswa SET password = ? WHERE id = ?");
-        mysqli_stmt_bind_param($update, "si", $hash, $id);
-        mysqli_stmt_execute($update);
+        $update_password = mysqli_prepare($db, "UPDATE siswa SET password = ? WHERE id = ?");
+        mysqli_stmt_bind_param($update_password, "si", $hash, $id);
+        mysqli_stmt_execute($update_password);
 
         // Token dihapus supaya link tidak bisa dipakai dua kali
-        $hapus = mysqli_prepare($db, "DELETE FROM password_reset_siswa WHERE siswa_id = ?");
-        mysqli_stmt_bind_param($hapus, "i", $id);
-        mysqli_stmt_execute($hapus);
+        $hapus_token = mysqli_prepare($db, "DELETE FROM password_reset_siswa WHERE siswa_id = ?");
+        mysqli_stmt_bind_param($hapus_token, "i", $id);
+        mysqli_stmt_execute($hapus_token);
 
         $sukses = true;
     }

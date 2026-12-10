@@ -1,12 +1,10 @@
 <?php
-// Mengaktifkan session agar kita tahu siswa mana yang sedang login
 session_start();
 
-// Header ini melarang browser menyimpan cache halaman,
-// jadi daftar siswa yang bergabung selalu tampil terbaru.
+// Header melarang browser menyimpan cache halaman,
 header("Cache-Control: no-store, no-cache, must-revalidate");
 
-// Memanggil file koneksi database ($db)
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 global $db;
 
@@ -19,8 +17,6 @@ if (!isset($_SESSION['id_siswa'])) {
 $id_siswa = $_SESSION['id_siswa'];
 
 // Folder tempat foto profil siswa disimpan.
-// Harus sama dengan $folder_foto di profil_siswa.php.
-// Di database hanya tersimpan NAMA FILE-nya.
 $folder_foto_siswa = "../../uploads/profil/siswa/";
 $folder_foto_pengajar = "../..//uploads/profil/pengajar/";
 
@@ -31,31 +27,30 @@ if (isset($_POST['gabung'])) {
     $kelas_id = (int) $_POST['kelas_id'];
 
     // Pastikan kelasnya ada
-    $cekKelas = mysqli_prepare($db, "SELECT id FROM kelas WHERE id = ?");
-    mysqli_stmt_bind_param($cekKelas, "i", $kelas_id);
-    mysqli_stmt_execute($cekKelas);
-    $kelasAda = mysqli_fetch_assoc(mysqli_stmt_get_result($cekKelas));
+    $cek_kelas = mysqli_prepare($db, "SELECT id FROM kelas WHERE id = ?");
+    mysqli_stmt_bind_param($cek_kelas, "i", $kelas_id);
+    mysqli_stmt_execute($cek_kelas);
+    $kelas_ada = mysqli_fetch_assoc(mysqli_stmt_get_result($cek_kelas));
 
-    if (!$kelasAda) {
+    if (!$kelas_ada) {
         $_SESSION['pesan_gabung'] = "Kelas tidak ditemukan.";
     } else {
-        // Pastikan siswa ini belum bergabung di kelas tersebut
-        $cek = mysqli_prepare($db, "SELECT id FROM kelas_siswa WHERE siswa_id = ? AND kelas_id = ?");
-        mysqli_stmt_bind_param($cek, "ii", $id_siswa, $kelas_id);
-        mysqli_stmt_execute($cek);
-        $sudah = mysqli_fetch_assoc(mysqli_stmt_get_result($cek));
+        // Pastikan siswa belum bergabung di kelas tersebut
+        $cek_siswa = mysqli_prepare($db, "SELECT id FROM kelas_siswa WHERE siswa_id = ? AND kelas_id = ?");
+        mysqli_stmt_bind_param($cek_siswa, "ii", $id_siswa, $kelas_id);
+        mysqli_stmt_execute($cek_siswa);
+        $sudah = mysqli_fetch_assoc(mysqli_stmt_get_result($cek_siswa));
 
         if ($sudah) {
             $_SESSION['pesan_gabung'] = "Kamu sudah bergabung di kelas itu.";
         } else {
             // Catat keanggotaan baru di tabel penghubung kelas_siswa
-            $ins = mysqli_prepare($db, "INSERT INTO kelas_siswa (siswa_id, kelas_id) VALUES (?, ?)");
-            mysqli_stmt_bind_param($ins, "ii", $id_siswa, $kelas_id);
-            mysqli_stmt_execute($ins);
+            $siswa_baru = mysqli_prepare($db, "INSERT INTO kelas_siswa (siswa_id, kelas_id) VALUES (?, ?)");
+            mysqli_stmt_bind_param($siswa_baru, "ii", $id_siswa, $kelas_id);
+            mysqli_stmt_execute($siswa_baru);
             $_SESSION['pesan_gabung'] = "Berhasil bergabung ke kelas!";
         }
     }
-
     // Redirect supaya refresh tidak mengirim ulang POST
     header("Location: gabung_kelas.php");
     exit;
@@ -70,7 +65,7 @@ unset($_SESSION['pesan_gabung']);
 // 1. Semua kelas + pengajarnya + status apakah siswa ini sudah gabung.
 //    Subquery (SELECT COUNT(*) ...) menghitung apakah ada baris keanggotaan
 //    milik siswa ini di kelas tersebut (0 = belum, 1 = sudah).
-$stmt = mysqli_prepare(
+$cari_data = mysqli_prepare(
     $db,
     "SELECT kelas.id, kelas.nama_kelas,
             pengajar.nama           AS nama_pengajar,
@@ -84,12 +79,11 @@ $stmt = mysqli_prepare(
      JOIN pengajar ON kelas.pengajar_id = pengajar.id
      ORDER BY kelas.nama_kelas"
 );
-mysqli_stmt_bind_param($stmt, "i", $id_siswa);
-mysqli_stmt_execute($stmt);
-$kelasList = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+mysqli_stmt_bind_param($cari_data, "i", $id_siswa);
+mysqli_stmt_execute($cari_data);
+$kelasList = mysqli_fetch_all(mysqli_stmt_get_result($cari_data), MYSQLI_ASSOC);
 
 // 2. Semua siswa yang sudah bergabung, dikelompokkan per kelas.
-//    Kolom siswa.foto ditambahkan untuk ditampilkan di tabel.
 $anggota = [];
 $qSiswa = mysqli_query(
     $db,
@@ -99,8 +93,7 @@ $qSiswa = mysqli_query(
      ORDER BY siswa.id"
 );
 while ($row = mysqli_fetch_assoc($qSiswa)) {
-    // Dikelompokkan berdasarkan kelas_id, jadi nanti tinggal
-    // memanggil $anggota[id_kelas] untuk mendapat siswa di kelas itu.
+    // Dikelompokkan berdasarkan kelas_id
     $anggota[$row['kelas_id']][] = $row;
 }
 ?>
@@ -117,7 +110,6 @@ while ($row = mysqli_fetch_assoc($qSiswa)) {
 <body>
     <h1>Gabung Kelas</h1>
 
-    <!-- Pesan hasil aksi gabung (muncul sekali saja) -->
     <?php if ($pesan): ?>
         <p class="pesan"><?= htmlspecialchars($pesan) ?></p>
     <?php endif; ?>
@@ -161,7 +153,6 @@ while ($row = mysqli_fetch_assoc($qSiswa)) {
                         <thead>
                             <tr>
                                 <th>No</th>
-                                <!-- Kolom baru: foto siswa -->
                                 <th>Foto</th>
                                 <th>No Siswa</th>
                                 <th>Nama</th>
@@ -173,9 +164,6 @@ while ($row = mysqli_fetch_assoc($qSiswa)) {
                             <?php foreach ($siswaKelas as $s): ?>
                                 <tr>
                                     <td><?= $i++ ?></td>
-
-                                    <!-- Sel foto: tampilkan gambar kalau siswa punya foto,
-                                         kalau belum tampilkan huruf pertama namanya -->
                                     <td>
                                         <?php if (!empty($s['foto'])): ?>
                                             <img class="foto-kecil"
@@ -198,7 +186,6 @@ while ($row = mysqli_fetch_assoc($qSiswa)) {
                 </div>
             <?php endif; ?>
 
-            <!-- Tombol Gabung, atau tulisan status kalau sudah bergabung -->
             <div class="aksi">
                 <?php if ($k['sudah_gabung'] > 0): ?>
                     <span class="status">Kamu sudah bergabung</span>

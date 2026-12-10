@@ -1,6 +1,9 @@
 <?php
 session_start();
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
+//menambahkan file functions.php yang berisi fungsi-fungsi 
+include "../../includes/functions.php";
 global $db;
 
 if (!isset($_SESSION['id_pengajar'])) {
@@ -17,10 +20,10 @@ if (empty($_SESSION['csrf_token'])) {
 }
 $csrf_token = $_SESSION['csrf_token'];
 
-$stmt = mysqli_prepare($db, "SELECT id, nama_kelas FROM kelas WHERE pengajar_id = ? ORDER BY nama_kelas");
-mysqli_stmt_bind_param($stmt, "i", $id_pengajar);
-mysqli_stmt_execute($stmt);
-$kelasList = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+$cari_kelas = mysqli_prepare($db, "SELECT id, nama_kelas FROM kelas WHERE pengajar_id = ? ORDER BY nama_kelas");
+mysqli_stmt_bind_param($cari_kelas, "i", $id_pengajar);
+mysqli_stmt_execute($cari_kelas);
+$kelas_list = mysqli_fetch_all(mysqli_stmt_get_result($cari_kelas), MYSQLI_ASSOC);
 
 if (isset($_POST['simpan'])) {
     $kelas_id  = (int) $_POST['kelas_id'];
@@ -31,12 +34,12 @@ if (isset($_POST['simpan'])) {
     $tenggat = trim($_POST['tenggat']);
     $tenggat = ($tenggat === "") ? null : str_replace("T", " ", $tenggat) . ":00";
 
-    $cek = mysqli_prepare($db, "SELECT id FROM kelas WHERE id = ? AND pengajar_id = ?");
-    mysqli_stmt_bind_param($cek, "ii", $kelas_id, $id_pengajar);
-    mysqli_stmt_execute($cek);
-    $kelasValid = mysqli_fetch_assoc(mysqli_stmt_get_result($cek));
+    $cek_kelas = mysqli_prepare($db, "SELECT id FROM kelas WHERE id = ? AND pengajar_id = ?");
+    mysqli_stmt_bind_param($cek_kelas, "ii", $kelas_id, $id_pengajar);
+    mysqli_stmt_execute($cek_kelas);
+    $kelas_valid = mysqli_fetch_assoc(mysqli_stmt_get_result($cek_kelas));
 
-    if (!$kelasValid) {
+    if (!$kelas_valid) {
         $pesan = "Kelas tidak valid.";
     } elseif ($judul === "") {
         $pesan = "Judul tidak boleh kosong.";
@@ -45,12 +48,12 @@ if (isset($_POST['simpan'])) {
         if (!$up['ok']) {
             $pesan = $up['pesan'];
         } else {
-            $ins = mysqli_prepare(
+            $tambah_tugas = mysqli_prepare(
                 $db,
                 "INSERT INTO tugas (kelas_id, judul, deskripsi, file, tenggat) VALUES (?, ?, ?, ?, ?)"
             );
-            mysqli_stmt_bind_param($ins, "issss", $kelas_id, $judul, $deskripsi, $up['nama'], $tenggat);
-            mysqli_stmt_execute($ins);
+            mysqli_stmt_bind_param($tambah_tugas, "issss", $kelas_id, $judul, $deskripsi, $up['nama'], $tenggat);
+            mysqli_stmt_execute($tambah_tugas);
 
             $_SESSION['pesan_tugas'] = "Tugas berhasil disimpan.";
             header("Location: buat_tugas.php");
@@ -58,15 +61,10 @@ if (isset($_POST['simpan'])) {
         }
     }
 }
+// PROSES HAPUS TUGAS
 
-// =====================================================
-// [BARU] PROSES HAPUS TUGAS
-// Dijalankan saat pengajar menekan tombol "Hapus" di tabel.
-// =====================================================
 if (isset($_POST['hapus_tugas'])) {
 
-    // Fungsi kecil: simpan pesan lalu kembali ke halaman ini
-    // ($kunci = 'pesan_tugas' untuk sukses, 'pesan_gagal' untuk gagal)
     $kembali = function (string $kunci, string $isi) {
         $_SESSION[$kunci] = $isi;
         header("Location: buat_tugas.php");
@@ -83,46 +81,46 @@ if (isset($_POST['hapus_tugas'])) {
     // 2) CEK KEPEMILIKAN (penting!)
     //    Pastikan tugas ini ada di kelas milik pengajar yang login. Tanpa ini,
     //    pengajar lain bisa menghapus tugasmu dengan mengubah tugas_id di form.
-    $cek = mysqli_prepare(
+    $cek_tugas = mysqli_prepare(
         $db,
         "SELECT tugas.id, tugas.judul, tugas.file
          FROM tugas
          JOIN kelas ON kelas.id = tugas.kelas_id
          WHERE tugas.id = ? AND kelas.pengajar_id = ?"
     );
-    mysqli_stmt_bind_param($cek, "ii", $tugas_id, $id_pengajar);
-    mysqli_stmt_execute($cek);
-    $tugasHapus = mysqli_fetch_assoc(mysqli_stmt_get_result($cek));
+    mysqli_stmt_bind_param($cek_tugas, "ii", $tugas_id, $id_pengajar);
+    mysqli_stmt_execute($cek_tugas);
+    $tugas_hapus = mysqli_fetch_assoc(mysqli_stmt_get_result($cek_tugas));
 
-    if (!$tugasHapus) {
+    if (!$tugas_hapus) {
         $kembali('pesan_gagal', 'Tugas tidak ditemukan atau bukan milik kamu.');
     }
 
     // 3) Catat dulu nama file jawaban siswa, supaya file fisiknya bisa dihapus
     //    setelah data di database berhasil dihapus.
-    $qf = mysqli_prepare($db, "SELECT file FROM pengumpulan WHERE tugas_id = ? AND file IS NOT NULL");
-    mysqli_stmt_bind_param($qf, "i", $tugas_id);
-    mysqli_stmt_execute($qf);
-    $fileJawaban = array_column(mysqli_fetch_all(mysqli_stmt_get_result($qf), MYSQLI_ASSOC), 'file');
+    $catat_file = mysqli_prepare($db, "SELECT file FROM pengumpulan WHERE tugas_id = ? AND file IS NOT NULL");
+    mysqli_stmt_bind_param($catat_file, "i", $tugas_id);
+    mysqli_stmt_execute($catat_file);
+    $file_jawaban = array_column(mysqli_fetch_all(mysqli_stmt_get_result($catat_file), MYSQLI_ASSOC), 'file');
 
     // 4) Hapus dengan TRANSAKSI: semua langkah berhasil bersama-sama atau dibatalkan semua
     mysqli_begin_transaction($db);
     try {
         // 4a) Hapus jawaban siswa dulu (tabel anak), baru tugasnya
-        $h1 = mysqli_prepare($db, "DELETE FROM pengumpulan WHERE tugas_id = ?");
-        mysqli_stmt_bind_param($h1, "i", $tugas_id);
-        if (!mysqli_stmt_execute($h1)) {
+        $hapus_jawaban = mysqli_prepare($db, "DELETE FROM pengumpulan WHERE tugas_id = ?");
+        mysqli_stmt_bind_param($hapus_jawaban, "i", $tugas_id);
+        if (!mysqli_stmt_execute($hapus_jawaban)) {
             throw new Exception(mysqli_error($db));
         }
 
         // 4b) Hapus tugas. Subquery "kelas milik pengajar" jadi pengaman kedua.
-        $h2 = mysqli_prepare(
+        $hapus_tugas = mysqli_prepare(
             $db,
             "DELETE FROM tugas
              WHERE id = ? AND kelas_id IN (SELECT id FROM kelas WHERE pengajar_id = ?)"
         );
-        mysqli_stmt_bind_param($h2, "ii", $tugas_id, $id_pengajar);
-        if (!mysqli_stmt_execute($h2)) {
+        mysqli_stmt_bind_param($hapus_tugas, "ii", $tugas_id, $id_pengajar);
+        if (!mysqli_stmt_execute($hapus_tugas)) {
             throw new Exception(mysqli_error($db));
         }
 
@@ -135,22 +133,22 @@ if (isset($_POST['hapus_tugas'])) {
 
     // 5) Database sudah bersih -> hapus file fisiknya (lampiran tugas + file jawaban siswa).
     //    basename() mencegah path aneh; is_file() memastikan file memang ada.
-    $semuaFile = $fileJawaban;
-    if (!empty($tugasHapus['file'])) {
-        $semuaFile[] = $tugasHapus['file'];
+    $semua_file = $file_jawaban;
+    if (!empty($tugas_hapus['file'])) {
+        $semua_file[] = $tugas_hapus['file'];
     }
-    foreach ($semuaFile as $namaFile) {
-        $path = __DIR__ . "/../uploads/tugas/" . basename($namaFile);
+    foreach ($semua_file as $nama_file) {
+        $path = __DIR__ . "/../uploads/tugas/" . basename($nama_file);
         if (is_file($path)) {
             @unlink($path);
         }
     }
 
-    $kembali('pesan_tugas', 'Tugas "' . $tugasHapus['judul'] . '" berhasil dihapus.');
+    $kembali('pesan_tugas', 'Tugas "' . $tugas_hapus['judul'] . '" berhasil dihapus.');
 }
 
 // Pesan sukses (hijau) dan pesan gagal (merah) dari redirect
-$pesanSukses = $_SESSION['pesan_tugas'] ?? "";
+$pesan_sukses = $_SESSION['pesan_tugas'] ?? "";
 unset($_SESSION['pesan_tugas']);
 
 if ($pesan === "") {
@@ -158,8 +156,8 @@ if ($pesan === "") {
 }
 unset($_SESSION['pesan_gagal']);
 
-// [DIUBAH] Ditambah tugas.id supaya tombol hapus tahu tugas mana yang dihapus
-$stmt2 = mysqli_prepare(
+//Ditambah tugas.id supaya tombol hapus tahu tugas mana yang dihapus
+$cek_tugas = mysqli_prepare(
     $db,
     "SELECT tugas.id, tugas.judul, tugas.file, tugas.tenggat, kelas.nama_kelas
      FROM tugas
@@ -167,9 +165,9 @@ $stmt2 = mysqli_prepare(
      WHERE kelas.pengajar_id = ?
      ORDER BY tugas.dibuat_pada DESC"
 );
-mysqli_stmt_bind_param($stmt2, "i", $id_pengajar);
-mysqli_stmt_execute($stmt2);
-$daftar = mysqli_fetch_all(mysqli_stmt_get_result($stmt2), MYSQLI_ASSOC);
+mysqli_stmt_bind_param($cek_tugas, "i", $id_pengajar);
+mysqli_stmt_execute($cek_tugas);
+$daftar = mysqli_fetch_all(mysqli_stmt_get_result($cek_tugas), MYSQLI_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -178,40 +176,27 @@ $daftar = mysqli_fetch_all(mysqli_stmt_get_result($stmt2), MYSQLI_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Buat Tugas</title>
-    <style>
-        .btn-hapus {
-            background: #d93025;
-            color: #fff;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        .btn-hapus:hover {
-            background: #b3261e;
-        }
-    </style>
+    <link rel="stylesheet" href="../../assets/css/buat_tugas.css">
 </head>
 
 <body>
-    <h1>Buat Tugas</h1>
+    <hapus_jawaban>Buat Tugas</hapus_jawaban>
 
-    <?php if ($pesanSukses): ?>
-        <p style="color:green;"><?= htmlspecialchars($pesanSukses) ?></p>
+    <?php if ($pesan_sukses): ?>
+        <p style="color:green;"><?= htmlspecialchars($pesan_sukses) ?></p>
     <?php endif; ?>
     <?php if ($pesan): ?>
         <p style="color:red;"><?= htmlspecialchars($pesan) ?></p>
     <?php endif; ?>
 
-    <?php if (empty($kelasList)): ?>
+    <?php if (empty($kelas_list)): ?>
         <p>Kamu belum punya kelas. <a href="../kelas/buat_kelas.php">Buat kelas dulu</a>.</p>
     <?php else: ?>
         <form action="" method="POST" enctype="multipart/form-data">
             <label for="kelas_id">Kelas</label><br>
             <select name="kelas_id" id="kelas_id" required>
                 <option value="" disabled selected>-- Pilih kelas --</option>
-                <?php foreach ($kelasList as $k): ?>
+                <?php foreach ($kelas_list as $k): ?>
                     <option value="<?= (int) $k['id'] ?>"><?= htmlspecialchars($k['nama_kelas']) ?></option>
                 <?php endforeach; ?>
             </select><br><br>
@@ -232,7 +217,7 @@ $daftar = mysqli_fetch_all(mysqli_stmt_get_result($stmt2), MYSQLI_ASSOC);
         </form>
     <?php endif; ?>
 
-    <h2>Tugas yang sudah dibuat</h2>
+    <hapus_tugas>Tugas yang sudah dibuat</hapus_tugas>
     <?php if (empty($daftar)): ?>
         <p><i>Belum ada tugas.</i></p>
     <?php else: ?>
@@ -246,8 +231,6 @@ $daftar = mysqli_fetch_all(mysqli_stmt_get_result($stmt2), MYSQLI_ASSOC);
             </tr>
             <?php foreach ($daftar as $t): ?>
                 <?php
-                // Teks konfirmasi disusun DI LUAR atribut HTML supaya editor tidak bingung
-                // dengan tanda kutip. json_encode membuat string JavaScript yang valid.
                 $pesan_hapus = 'Hapus tugas "' . $t['judul'] . '"?' . "\n\n" .
                     'Semua jawaban siswa untuk tugas ini juga akan terhapus dan tidak bisa dikembalikan.';
                 ?>
@@ -261,7 +244,7 @@ $daftar = mysqli_fetch_all(mysqli_stmt_get_result($stmt2), MYSQLI_ASSOC);
                             <?php else: ?>-<?php endif; ?>
                     </td>
                     <td>
-                        <!-- [BARU] Tombol hapus: method POST + konfirmasi + token CSRF -->
+                         Tombol hapus: method POST + konfirmasi + token CSRF -->
                         <form action="" method="POST" style="margin:0;"
                             onsubmit="return confirm(<?= htmlspecialchars(json_encode($pesan_hapus), ENT_QUOTES) ?>)">
                             <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">

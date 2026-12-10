@@ -1,4 +1,5 @@
 <?php
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 
 global $db;
@@ -6,24 +7,27 @@ global $db;
 $pesan = "";
 $link  = "";
 
+//lakukan jika tombol dengan name submit di tekan
 if (isset($_POST['submit'])) {
 
     $nomor_siswa = trim($_POST['nomor_siswa']);
 
-    // Cari siswa berdasarkan nomor siswa (prepared statement anti SQL Injection)
-    $stmt = mysqli_prepare($db, "SELECT id FROM siswa WHERE nomor_siswa = ?");
-    mysqli_stmt_bind_param($stmt, "s", $nomor_siswa);
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
+    // Cari siswa berdasarkan nomor siswa 
+    $cari_siswa = mysqli_prepare($db, "SELECT id FROM siswa WHERE nomor_siswa = ?");
+    mysqli_stmt_bind_param($cari_siswa, "s", $nomor_siswa);
+    mysqli_stmt_execute($cari_siswa);
+    // Mengambil hasil query dalam bentuk "result set" (tabel hasil)
+    $result = mysqli_stmt_get_result($cari_siswa);
+    //mengambil satu baris dan mengubah jadi array asosiatif
     $siswa  = mysqli_fetch_assoc($result);
 
     if ($siswa) {
         $id = $siswa['id'];
 
-        // Hapus token lama milik siswa ini, supaya hanya ada satu token aktif
-        $hapus = mysqli_prepare($db, "DELETE FROM password_reset_siswa WHERE siswa_id = ?");
-        mysqli_stmt_bind_param($hapus, "i", $id);
-        mysqli_stmt_execute($hapus);
+        // menghapus token lama 
+        $hapus_token = mysqli_prepare($db, "DELETE FROM password_reset_siswa WHERE siswa_id = ?");
+        mysqli_stmt_bind_param($hapus_token, "i", $id);
+        mysqli_stmt_execute($hapus_token);
 
         // Token acak 64 karakter hex. Token ASLI hanya ada di link;
         // yang disimpan di database adalah HASH-nya (sha256 = 64 karakter,
@@ -35,15 +39,15 @@ if (isset($_POST['submit'])) {
         // Berlaku 30 menit dari sekarang
         $kedaluwarsa = date("Y-m-d H:i:s", time() + 1800);
 
-        $simpan = mysqli_prepare(
+        //simpan ke database
+        $simpan_token = mysqli_prepare(
             $db,
             "INSERT INTO password_reset_siswa (siswa_id, token_hash, kedaluwarsa) VALUES (?, ?, ?)"
         );
-        mysqli_stmt_bind_param($simpan, "iss", $id, $token_hash, $kedaluwarsa);
-        mysqli_stmt_execute($simpan);
+        mysqli_stmt_bind_param($simpan_token, "iss", $id, $token_hash, $kedaluwarsa);
+        mysqli_stmt_execute($simpan_token);
 
-        // SIMULASI: link ditampilkan di layar.
-        // Di sistem asli, link ini DIKIRIM lewat email, bukan ditampilkan.
+        //buat link reset password
         $link = "reset_password_siswa.php?token=" . $token;
     } else {
         $pesan = "Nomor siswa tidak ditemukan.";
@@ -66,7 +70,6 @@ if (isset($_POST['submit'])) {
 
             <?php if ($link): ?>
                 <h1>Link Reset Dibuat</h1>
-                <p><i>(Mode simulasi: di sistem asli link ini dikirim ke email.)</i></p>
                 <p>Link berlaku 30 menit:</p>
                 <a href="<?= htmlspecialchars($link) ?>">Klik di sini untuk reset password</a>
 

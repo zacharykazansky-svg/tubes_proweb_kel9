@@ -31,6 +31,12 @@ function simpanFile($field, $folder, $hanyaGambar = false)
             return $gagal('File bukan gambar yang valid.');
         }
     }
+    function kembali(string $tipe, string $isi): void
+    {
+        $_SESSION['pesan'] = ['tipe' => $tipe, 'isi' => $isi];
+        header("Location: kelas_pengajar.php");
+        exit;
+    }
 
     $tujuan = __DIR__ . "/../uploads/" . $folder . "/";
     if (!is_dir($tujuan)) mkdir($tujuan, 0755, true);

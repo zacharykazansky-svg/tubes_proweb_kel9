@@ -1,12 +1,11 @@
 <?php
 session_start();
 
+//lempar ke halaman login jika tidak ada id siswa
 if (!isset($_SESSION['id_siswa'])) {
     header("Location: ../auth/login_siswa.php");
     exit;
 }
-
-
 ?>
 <!DOCTYPE html>
 <html lang="id">

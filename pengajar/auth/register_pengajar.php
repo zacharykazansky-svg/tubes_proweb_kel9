@@ -36,17 +36,17 @@ if (isset($_POST['submit'])) {
         try {
             mysqli_begin_transaction($db);
 
-            $stmt = mysqli_prepare($db, "INSERT INTO pengajar (nama, username, email, password, nomor_pengajar, pendidikan) VALUES (?, ?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, "ssssss", $nama, $username, $email, $hash, $sementara, $pendidikan);
-            mysqli_stmt_execute($stmt);
+            $tambah_pengajar = mysqli_prepare($db, "INSERT INTO pengajar (nama, username, email, password, nomor_pengajar, pendidikan) VALUES (?, ?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($tambah_pengajar, "ssssss", $nama, $username, $email, $hash, $sementara, $pendidikan);
+            mysqli_stmt_execute($tambah_pengajar);
 
             // Nomor pengajar: PG + tahun + id, contoh PG26001
             $id = mysqli_insert_id($db);
             $nomor_pengajar = "PG" . date("y") . str_pad($id, 3, "0", STR_PAD_LEFT);
 
-            $stmt2 = mysqli_prepare($db, "UPDATE pengajar SET nomor_pengajar = ? WHERE id = ?");
-            mysqli_stmt_bind_param($stmt2, "si", $nomor_pengajar, $id);
-            mysqli_stmt_execute($stmt2);
+            $update_nomor = mysqli_prepare($db, "UPDATE pengajar SET nomor_pengajar = ? WHERE id = ?");
+            mysqli_stmt_bind_param($update_nomor, "si", $nomor_pengajar, $id);
+            mysqli_stmt_execute($update_nomor);
 
             mysqli_commit($db);
             $nomor_baru = $nomor_pengajar;

@@ -1,7 +1,7 @@
 <?php
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate");
-
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 global $db;
 
@@ -15,9 +15,8 @@ $kelas_id             = (int) ($_GET['id'] ?? 0);
 $folder_foto_siswa          = "../../uploads/profil/siswa/";
 $folder_foto_pengajar = "../../uploads/profil/pengajar/";
 
-// Ambil data kelas + pengajar (termasuk foto), sekaligus pastikan
-// siswa ini memang anggota kelas.
-$stmt = mysqli_prepare(
+// Ambil data kelas + pengajar 
+$ambil_data = mysqli_prepare(
     $db,
     "SELECT kelas.id, kelas.nama_kelas,
             pengajar.nama AS nama_pengajar,
@@ -30,18 +29,12 @@ $stmt = mysqli_prepare(
      JOIN kelas_siswa ks ON ks.kelas_id = kelas.id AND ks.siswa_id = ?
      WHERE kelas.id = ?"
 );
-mysqli_stmt_bind_param($stmt, "ii", $id_siswa, $kelas_id);
-mysqli_stmt_execute($stmt);
-$kelas = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-
-if (!$kelas) {
-    $_SESSION['pesan_gabung'] = "Kamu belum bergabung di kelas itu.";
-    header("Location: gabung_kelas.php");
-    exit;
-}
+mysqli_stmt_bind_param($ambil_data, "ii", $id_siswa, $kelas_id);
+mysqli_stmt_execute($ambil_data);
+$kelas = mysqli_fetch_assoc(mysqli_stmt_get_result($ambil_data));
 
 // Daftar semua siswa di kelas ini
-$stmt2 = mysqli_prepare(
+$daftar_siswa = mysqli_prepare(
     $db,
     "SELECT siswa.id AS siswa_id, siswa.nomor_siswa, siswa.nama, siswa.username, siswa.foto
      FROM kelas_siswa
@@ -49,9 +42,9 @@ $stmt2 = mysqli_prepare(
      WHERE kelas_siswa.kelas_id = ?
      ORDER BY siswa.nama"
 );
-mysqli_stmt_bind_param($stmt2, "i", $kelas_id);
-mysqli_stmt_execute($stmt2);
-$siswaList = mysqli_fetch_all(mysqli_stmt_get_result($stmt2), MYSQLI_ASSOC);
+mysqli_stmt_bind_param($daftar_siswa, "i", $kelas_id);
+mysqli_stmt_execute($daftar_siswa);
+$list_siswa = mysqli_fetch_all(mysqli_stmt_get_result($daftar_siswa), MYSQLI_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -86,7 +79,7 @@ $siswaList = mysqli_fetch_all(mysqli_stmt_get_result($stmt2), MYSQLI_ASSOC);
             </p>
         </div>
 
-        <p class="anggota-judul">Siswa bergabung (<?= count($siswaList) ?>):</p>
+        <p class="anggota-judul">Siswa bergabung (<?= count($list_siswa) ?>):</p>
 
         <div class="tabel-scroll">
             <table>
@@ -101,7 +94,7 @@ $siswaList = mysqli_fetch_all(mysqli_stmt_get_result($stmt2), MYSQLI_ASSOC);
                 </thead>
                 <tbody>
                     <?php $i = 1; ?>
-                    <?php foreach ($siswaList as $s): ?>
+                    <?php foreach ($list_siswa as $s): ?>
                         <tr class="<?= (int) $s['siswa_id'] === (int) $id_siswa ? 'saya' : '' ?>">
                             <td><?= $i++ ?></td>
                             <td>

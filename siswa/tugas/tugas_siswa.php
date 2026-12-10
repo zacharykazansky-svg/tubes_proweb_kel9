@@ -31,16 +31,16 @@ if (isset($_POST['kirim'])) {
     $jawaban  = trim($_POST['jawaban']);
 
     // Tugas harus berasal dari kelas yang diikuti siswa ini
-    $cek = mysqli_prepare(
+    $cek_tugas = mysqli_prepare(
         $db,
         "SELECT tugas.id, tugas.tenggat
          FROM tugas
          JOIN kelas_siswa ON kelas_siswa.kelas_id = tugas.kelas_id
          WHERE tugas.id = ? AND kelas_siswa.siswa_id = ?"
     );
-    mysqli_stmt_bind_param($cek, "ii", $tugas_id, $id_siswa);
-    mysqli_stmt_execute($cek);
-    $tugas = mysqli_fetch_assoc(mysqli_stmt_get_result($cek));
+    mysqli_stmt_bind_param($cek_tugas, "ii", $tugas_id, $id_siswa);
+    mysqli_stmt_execute($cek_tugas);
+    $tugas = mysqli_fetch_assoc(mysqli_stmt_get_result($cek_tugas));
 
     if (!$tugas) {
         $_SESSION['pesan_tugas'] = "Tugas tidak ditemukan.";
@@ -95,16 +95,16 @@ if (isset($_POST['edit'])) {
     // 2) Ambil jawaban lama + tenggat tugasnya.
     //    "pengumpulan.siswa_id = ?" (dari session, bukan dari form) memastikan
     //    siswa hanya bisa mengedit jawabannya SENDIRI, bukan milik siswa lain.
-    $cek = mysqli_prepare(
+    $cek_tugas = mysqli_prepare(
         $db,
         "SELECT pengumpulan.id, pengumpulan.file, pengumpulan.nilai, tugas.tenggat
          FROM pengumpulan
          JOIN tugas ON tugas.id = pengumpulan.tugas_id
          WHERE pengumpulan.tugas_id = ? AND pengumpulan.siswa_id = ?"
     );
-    mysqli_stmt_bind_param($cek, "ii", $tugas_id, $id_siswa);
-    mysqli_stmt_execute($cek);
-    $lama = mysqli_fetch_assoc(mysqli_stmt_get_result($cek));
+    mysqli_stmt_bind_param($cek_tugas, "ii", $tugas_id, $id_siswa);
+    mysqli_stmt_execute($cek_tugas);
+    $lama = mysqli_fetch_assoc(mysqli_stmt_get_result($cek_tugas));
 
     if (!$lama) {
         $_SESSION['pesan_tugas'] = "Jawaban tidak ditemukan.";
@@ -159,10 +159,7 @@ $pesan = $_SESSION['pesan_tugas'] ?? "";
 unset($_SESSION['pesan_tugas']);
 
 // ---------- Daftar tugas dari kelas yang diikuti ----------
-// [DIUBAH] Ditambah jawaban & file milik siswa (alias jawaban_saya, file_jawaban)
-// supaya form edit bisa terisi jawaban lama. Alias dipakai karena kolom
-// "file" juga ada di tabel tugas (lampiran dari pengajar).
-$stmt = mysqli_prepare(
+$cari_tugas = mysqli_prepare(
     $db,
     "SELECT tugas.id, tugas.judul, tugas.deskripsi, tugas.file, tugas.tenggat,
             kelas.nama_kelas,
@@ -176,9 +173,9 @@ $stmt = mysqli_prepare(
      LEFT JOIN pengumpulan ON pengumpulan.tugas_id = tugas.id AND pengumpulan.siswa_id = ?
      ORDER BY tugas.dibuat_pada DESC"
 );
-mysqli_stmt_bind_param($stmt, "ii", $id_siswa, $id_siswa);
-mysqli_stmt_execute($stmt);
-$tugasList = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+mysqli_stmt_bind_param($cari_tugas, "ii", $id_siswa, $id_siswa);
+mysqli_stmt_execute($cari_tugas);
+$tugasList = mysqli_fetch_all(mysqli_stmt_get_result($cari_tugas), MYSQLI_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="id">

@@ -1,21 +1,10 @@
 <?php
-// ============================================================
-// hapus_kelas.php
-// Memproses penghapusan satu kelas milik pengajar yang login.
-// File ini hanya memproses data lalu redirect, tidak menampilkan halaman.
-// ============================================================
 session_start();
-
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
+//menambahkan file functions.php yang berisi fungsi-fungsi 
+include "../../includes/functions.php";
 global $db;
-
-// Fungsi kecil untuk menyimpan pesan (flash message) lalu kembali ke halaman kelas
-function kembali(string $tipe, string $isi): void
-{
-    $_SESSION['pesan'] = ['tipe' => $tipe, 'isi' => $isi];
-    header("Location: kelas_pengajar.php");
-    exit;
-}
 
 // 1) WAJIB LOGIN sebagai pengajar
 if (!isset($_SESSION['id_pengajar'])) {
@@ -51,10 +40,10 @@ if ($kelas_id <= 0) {
 //    Tanpa pengecekan ini, pengajar A bisa menghapus kelas pengajar B
 //    hanya dengan mengubah kelas_id di form lewat inspect element.
 //    Kondisi "pengajar_id = ?" memastikan kelas itu memang miliknya.
-$cek = mysqli_prepare($db, "SELECT nama_kelas FROM kelas WHERE id = ? AND pengajar_id = ?");
-mysqli_stmt_bind_param($cek, "ii", $kelas_id, $pengajar_id);
-mysqli_stmt_execute($cek);
-$kelas = mysqli_fetch_assoc(mysqli_stmt_get_result($cek));
+$cek_kepemilikan = mysqli_prepare($db, "SELECT nama_kelas FROM kelas WHERE id = ? AND pengajar_id = ?");
+mysqli_stmt_bind_param($cek_kepemilikan, "ii", $kelas_id, $pengajar_id);
+mysqli_stmt_execute($cek_kepemilikan);
+$kelas = mysqli_fetch_assoc(mysqli_stmt_get_result($cek_kepemilikan));
 
 if (!$kelas) {
     kembali('gagal', 'Kelas tidak ditemukan atau bukan milik kamu.');
@@ -68,26 +57,20 @@ mysqli_begin_transaction($db);
 try {
     // 6a) Hapus dulu relasi siswa-kelas (tabel anak).
     //     Harus lebih dulu dari tabel kelas agar tidak melanggar foreign key.
-    $hapusSiswa = mysqli_prepare($db, "DELETE FROM kelas_siswa WHERE kelas_id = ?");
-    mysqli_stmt_bind_param($hapusSiswa, "i", $kelas_id);
-    if (!mysqli_stmt_execute($hapusSiswa)) {
+    $hapus_siswa = mysqli_prepare($db, "DELETE FROM kelas_siswa WHERE kelas_id = ?");
+    mysqli_stmt_bind_param($hapus_siswa, "i", $kelas_id);
+    if (!mysqli_stmt_execute($hapus_siswa)) {
         throw new Exception(mysqli_error($db));
     }
-
-    // TODO: kalau kelas punya tabel lain (materi, tugas, nilai, dll.),
-    // hapus datanya di sini dengan pola yang sama, SEBELUM menghapus kelas.
-    // Contoh:
-    //   DELETE FROM tugas WHERE kelas_id = ?
 
     // 6b) Hapus kelas itu sendiri.
     //     "AND pengajar_id = ?" dipasang lagi sebagai pengaman ganda.
-    $hapusKelas = mysqli_prepare($db, "DELETE FROM kelas WHERE id = ? AND pengajar_id = ?");
-    mysqli_stmt_bind_param($hapusKelas, "ii", $kelas_id, $pengajar_id);
-    if (!mysqli_stmt_execute($hapusKelas)) {
+    $hapus_kelas = mysqli_prepare($db, "DELETE FROM kelas WHERE id = ? AND pengajar_id = ?");
+    mysqli_stmt_bind_param($hapus_kelas, "ii", $kelas_id, $pengajar_id);
+    if (!mysqli_stmt_execute($hapus_kelas)) {
         throw new Exception(mysqli_error($db));
     }
 
-    // Semua berhasil -> simpan permanen
     mysqli_commit($db);
     kembali('sukses', 'Kelas "' . $kelas['nama_kelas'] . '" berhasil dihapus.');
 } catch (Throwable $e) {

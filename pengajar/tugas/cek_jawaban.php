@@ -1,6 +1,7 @@
 <?php
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate");
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 global $db;
 
@@ -18,7 +19,6 @@ if (empty($_SESSION['csrf_token'])) {
 $csrf_token = $_SESSION['csrf_token'];
 
 // Simpan pesan (flash message) lalu kembali ke halaman ini.
-// $anchor dipakai supaya halaman langsung scroll ke tugas yang baru dinilai.
 function kembali(string $tipe, string $isi, string $anchor = ''): void
 {
     $_SESSION['pesan_nilai'] = ['tipe' => $tipe, 'isi' => $isi];
@@ -26,10 +26,7 @@ function kembali(string $tipe, string $isi, string $anchor = ''): void
     exit;
 }
 
-// =====================================================
-// [BARU] PROSES SIMPAN NILAI
-// Dijalankan saat pengajar menekan tombol "Simpan" di tabel.
-// =====================================================
+//PROSES SIMPAN NILAI
 if (isset($_POST['simpan_nilai'])) {
 
     // 1) Cek token CSRF (hash_equals = perbandingan string yang aman)

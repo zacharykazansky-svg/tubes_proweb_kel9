@@ -1,13 +1,11 @@
 <?php
-// Mengaktifkan session agar kita tahu pengajar mana yang sedang login
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate");
 
-// Memanggil file koneksi database ($db) yang ada di folder halaman siswa
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 global $db;
 
-// Kalau belum login sebagai pengajar, kembalikan ke halaman login
 if (!isset($_SESSION['id_pengajar'])) {
     header("Location: ../auth/login_pengajar.php");
     exit;
@@ -35,17 +33,16 @@ $folder_foto_siswa = "../..//uploads/profil/siswa/";
 $folder_foto_pengajar = "../..//uploads/profil/pengajar/";
 
 // Ambil foto pengajar yang sedang login dari database
-// (prepared statement = aman dari SQL injection)
-$qp = mysqli_prepare($db, "SELECT foto FROM pengajar WHERE id = ?");
-mysqli_stmt_bind_param($qp, "i", $_SESSION['id_pengajar']);
-mysqli_stmt_execute($qp);
-$dataPengajar  = mysqli_fetch_assoc(mysqli_stmt_get_result($qp));
+$ambil_foto = mysqli_prepare($db, "SELECT foto FROM pengajar WHERE id = ?");
+mysqli_stmt_bind_param($ambil_foto, "i", $_SESSION['id_pengajar']);
+mysqli_stmt_execute($ambil_foto);
+$dataPengajar  = mysqli_fetch_assoc(mysqli_stmt_get_result($ambil_foto));
 $foto_pengajar = $dataPengajar['foto'] ?? "";
 
 $cari = trim($_GET['cari'] ?? '');
 $pola = "%$cari%";
 
-$stmt = mysqli_prepare(
+$tampilkan_kelas = mysqli_prepare(
     $db,
     "SELECT kelas.id AS kelas_id, kelas.nama_kelas,
             siswa.id AS siswa_id,
@@ -57,9 +54,9 @@ $stmt = mysqli_prepare(
        AND (kelas.nama_kelas LIKE ? OR siswa.nama LIKE ? OR siswa.nomor_siswa LIKE ?)
      ORDER BY kelas.nama_kelas, siswa.id"
 );
-mysqli_stmt_bind_param($stmt, "isss", $_SESSION['id_pengajar'], $pola, $pola, $pola);
-mysqli_stmt_execute($stmt);
-$hasil = mysqli_stmt_get_result($stmt);
+mysqli_stmt_bind_param($tampilkan_kelas, "isss", $_SESSION['id_pengajar'], $pola, $pola, $pola);
+mysqli_stmt_execute($tampilkan_kelas);
+$hasil = mysqli_stmt_get_result($tampilkan_kelas);
 
 // Kelompokkan siswa per kelas
 $daftar = [];
@@ -112,7 +109,7 @@ while ($row = mysqli_fetch_assoc($hasil)) {
             <?= htmlspecialchars($pesan['isi']) ?>
         </div>
     <?php endif; ?>
-    
+
     <form method="GET" class="form-cari">
         <input type="text" name="cari" placeholder="Cari siswa, nomor, atau kelas..." value="<?= htmlspecialchars($cari) ?>">
         <button type="submit">Cari</button>
@@ -186,19 +183,17 @@ while ($row = mysqli_fetch_assoc($hasil)) {
                     </table>
                 </div>
             <?php endif; ?>
-
-            <div class="aksi">
-                <a class="btn-lihat" href="lihat_kelas_pengajar.php?id=<?= (int) $kelas_id ?>">Lihat Kelas</a>
-
-                <!--
-                    [BARU] TOMBOL HAPUS KELAS
+            <!--
+                     TOMBOL HAPUS KELAS
                     - Memakai method POST (bukan link GET) supaya kelas tidak bisa
                       terhapus hanya karena sebuah URL dibuka / di-prefetch browser.
                     - confirm() meminta konfirmasi dulu sebelum form dikirim.
                     - (int) pada kelas_id memastikan nilainya hanya angka.
                 -->
+            <div class="aksi">
+                <a class="btn-lihat" href="lihat_kelas_pengajar.php?id=<?= (int) $kelas_id ?>">Lihat Kelas</a>
                 <?php
-                // Susun teks konfirmasi di luar atribut HTML supaya tanda kutip tidak membingungkan editor
+                
                 $pesan_hapus = 'Hapus kelas "' . $kelas['nama_kelas'] . '"?' . "\n\n" .
                     'Semua siswa akan dikeluarkan dari kelas ini dan kelas tidak bisa dikembalikan.';
                 ?>

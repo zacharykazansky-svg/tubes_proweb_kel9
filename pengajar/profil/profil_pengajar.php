@@ -1,6 +1,8 @@
 <?php
 session_start();
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
+//menambahkan file functions.php yang berisi fungsi-fungsi 
 include "../../includes/functions.php";
 global $db;
 
@@ -59,18 +61,18 @@ if (isset($_POST['simpan'])) {
             mysqli_stmt_execute($q);
             $lama = mysqli_fetch_assoc(mysqli_stmt_get_result($q));
 
-            $stmt = mysqli_prepare($db, "UPDATE pengajar SET nama = ?, username = ?, pendidikan = ?, foto = ? WHERE id = ?");
-            mysqli_stmt_bind_param($stmt, "ssssi", $nama, $username, $pendidikan, $nama_foto_baru, $id_pengajar);
-            mysqli_stmt_execute($stmt);
+            $update_data = mysqli_prepare($db, "UPDATE pengajar SET nama = ?, username = ?, pendidikan = ?, foto = ? WHERE id = ?");
+            mysqli_stmt_bind_param($update_data, "ssssi", $nama, $username, $pendidikan, $nama_foto_baru, $id_pengajar);
+            mysqli_stmt_execute($update_data);
 
             // Hapus foto lama
             if (!empty($lama['foto']) && is_file($folder_foto_pengajar . $lama['foto'])) {
                 unlink($folder_foto_pengajar . $lama['foto']);
             }
         } else {
-            $stmt = mysqli_prepare($db, "UPDATE pengajar SET nama = ?, username = ?, pendidikan = ? WHERE id = ?");
-            mysqli_stmt_bind_param($stmt, "sssi", $nama, $username, $pendidikan, $id_pengajar);
-            mysqli_stmt_execute($stmt);
+            $foto_lama = mysqli_prepare($db, "UPDATE pengajar SET nama = ?, username = ?, pendidikan = ? WHERE id = ?");
+            mysqli_stmt_bind_param($foto_lama, "sssi", $nama, $username, $pendidikan, $id_pengajar);
+            mysqli_stmt_execute($foto_lama);
         }
 
         $_SESSION['username_pengajar'] = $username;
@@ -80,10 +82,10 @@ if (isset($_POST['simpan'])) {
 }
 
 // ---------- AMBIL DATA UNTUK DITAMPILKAN ----------
-$stmt = mysqli_prepare($db, "SELECT nama, username, email, nomor_pengajar, pendidikan, foto FROM pengajar WHERE id = ?");
-mysqli_stmt_bind_param($stmt, "i", $id_pengajar);
-mysqli_stmt_execute($stmt);
-$pengajar = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+$ambil_data = mysqli_prepare($db, "SELECT nama, username, email, nomor_pengajar, pendidikan, foto FROM pengajar WHERE id = ?");
+mysqli_stmt_bind_param($ambil_data, "i", $id_pengajar);
+mysqli_stmt_execute($ambil_data);
+$pengajar = mysqli_fetch_assoc(mysqli_stmt_get_result($ambil_data));
 
 $tampil_nama       = ($error !== "") ? $_POST['nama']     : $pengajar['nama'];
 $tampil_username   = ($error !== "") ? $_POST['username'] : $pengajar['username'];

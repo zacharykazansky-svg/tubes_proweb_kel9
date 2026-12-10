@@ -1,5 +1,6 @@
 <?php
 session_start();
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 global $db;
 
@@ -26,9 +27,9 @@ if (isset($_POST['buat_kelas'])) {
         if ($ada) {
             $pesan = "Kamu sudah punya kelas dengan nama itu.";
         } else {
-            $stmt = mysqli_prepare($db, "INSERT INTO kelas (nama_kelas, pengajar_id) VALUES (?, ?)");
-            mysqli_stmt_bind_param($stmt, "si", $nama_kelas, $id_pengajar);
-            mysqli_stmt_execute($stmt);
+            $tambah_kelas = mysqli_prepare($db, "INSERT INTO kelas (nama_kelas, pengajar_id) VALUES (?, ?)");
+            mysqli_stmt_bind_param($tambah_kelas, "si", $nama_kelas, $id_pengajar);
+            mysqli_stmt_execute($tambah_kelas);
 
             header("Location: kelas_pengajar.php");
             exit;

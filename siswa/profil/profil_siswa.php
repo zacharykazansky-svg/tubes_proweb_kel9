@@ -1,6 +1,8 @@
 <?php
 session_start();
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
+//menambahkan file functions.php yang berisi fungsi-fungsi 
 include "../../includes/functions.php";
 global $db;
 
@@ -54,18 +56,18 @@ if (isset($_POST['simpan'])) {
             mysqli_stmt_execute($q);
             $lama = mysqli_fetch_assoc(mysqli_stmt_get_result($q));
 
-            $stmt = mysqli_prepare($db, "UPDATE siswa SET nama = ?, username = ?, foto = ? WHERE id = ?");
-            mysqli_stmt_bind_param($stmt, "sssi", $nama, $username, $nama_foto_baru, $id_siswa);
-            mysqli_stmt_execute($stmt);
+            $udate_siswa = mysqli_prepare($db, "UPDATE siswa SET nama = ?, username = ?, foto = ? WHERE id = ?");
+            mysqli_stmt_bind_param($udate_siswa, "sssi", $nama, $username, $nama_foto_baru, $id_siswa);
+            mysqli_stmt_execute($udate_siswa);
 
             // Hapus foto lama
             if (!empty($lama['foto']) && is_file($folder_foto_siswa . $lama['foto'])) {
                 unlink($folder_foto_siswa . $lama['foto']);
             }
         } else {
-            $stmt = mysqli_prepare($db, "UPDATE siswa SET nama = ?, username = ? WHERE id = ?");
-            mysqli_stmt_bind_param($stmt, "ssi", $nama, $username, $id_siswa);
-            mysqli_stmt_execute($stmt);
+            $update = mysqli_prepare($db, "UPDATE siswa SET nama = ?, username = ? WHERE id = ?");
+            mysqli_stmt_bind_param($update, "ssi", $nama, $username, $id_siswa);
+            mysqli_stmt_execute($update);
         }
 
         $_SESSION['username_siswa'] = $username;
@@ -75,10 +77,10 @@ if (isset($_POST['simpan'])) {
 }
 
 // ---------- AMBIL DATA UNTUK DITAMPILKAN ----------
-$stmt = mysqli_prepare($db, "SELECT nama, username, email, nomor_siswa, foto FROM siswa WHERE id = ?");
-mysqli_stmt_bind_param($stmt, "i", $id_siswa);
-mysqli_stmt_execute($stmt);
-$siswa = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+$ambil_siswa = mysqli_prepare($db, "SELECT nama, username, email, nomor_siswa, foto FROM siswa WHERE id = ?");
+mysqli_stmt_bind_param($ambil_siswa, "i", $id_siswa);
+mysqli_stmt_execute($ambil_siswa);
+$siswa = mysqli_fetch_assoc(mysqli_stmt_get_result($ambil_siswa));
 
 $tampil_nama     = ($error !== "") ? $_POST['nama']     : $siswa['nama'];
 $tampil_username = ($error !== "") ? $_POST['username'] : $siswa['username'];

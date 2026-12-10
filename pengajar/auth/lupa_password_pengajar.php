@@ -11,10 +11,10 @@ if (isset($_POST['submit'])) {
     $nomor_pengajar = trim($_POST['nomor_pengajar']);
 
     // Cari pengajar berdasarkan nomor pengajar (prepared statement anti SQL Injection)
-    $stmt = mysqli_prepare($db, "SELECT id FROM pengajar WHERE nomor_pengajar = ?");
-    mysqli_stmt_bind_param($stmt, "s", $nomor_pengajar);
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
+    $cari_pengajar = mysqli_prepare($db, "SELECT id FROM pengajar WHERE nomor_pengajar = ?");
+    mysqli_stmt_bind_param($cari_pengajar, "s", $nomor_pengajar);
+    mysqli_stmt_execute($cari_pengajar);
+    $result = mysqli_stmt_get_result($cari_pengajar);
     $pengajar  = mysqli_fetch_assoc($result);
 
     if ($pengajar) {
@@ -25,14 +25,9 @@ if (isset($_POST['submit'])) {
         mysqli_stmt_bind_param($hapus, "i", $id);
         mysqli_stmt_execute($hapus);
 
-        // Token acak 64 karakter hex. Token ASLI hanya ada di link;
-        // yang disimpan di database adalah HASH-nya (sha256 = 64 karakter,
-        // pas dengan kolom CHAR(64)). Jadi kalau database bocor,
-        // token tidak bisa dipakai.
         $token       = bin2hex(random_bytes(32));
         $token_hash  = hash('sha256', $token);
 
-        // Berlaku 30 menit dari sekarang
         $kedaluwarsa = date("Y-m-d H:i:s", time() + 1800);
 
         $simpan = mysqli_prepare(
@@ -42,8 +37,6 @@ if (isset($_POST['submit'])) {
         mysqli_stmt_bind_param($simpan, "iss", $id, $token_hash, $kedaluwarsa);
         mysqli_stmt_execute($simpan);
 
-        // SIMULASI: link ditampilkan di layar.
-        // Di sistem asli, link ini DIKIRIM lewat email, bukan ditampilkan.
         $link = "reset_password_pengajar.php?token=" . $token;
     } else {
         $pesan = "Nomor pengajar tidak ditemukan.";

@@ -1,5 +1,6 @@
 <?php
 session_start();
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 global $db;
 
@@ -16,29 +17,29 @@ if (isset($_POST['kirim'])) {
 
     if ($isi !== '') {
         // INSERT hanya terjadi kalau siswa memang anggota kelas materi itu
-        $stmt = mysqli_prepare($db,
+        $masukin_komentar = mysqli_prepare($db,
             "INSERT INTO komentar (materi_id, siswa_id, isi)
              SELECT materi.id, kelas_siswa.siswa_id, ?
              FROM materi
              JOIN kelas_siswa ON kelas_siswa.kelas_id = materi.kelas_id
              WHERE materi.id = ? AND kelas_siswa.siswa_id = ?");
-        mysqli_stmt_bind_param($stmt, "sii", $isi, $materi_id, $id_siswa);
-        mysqli_stmt_execute($stmt);
+        mysqli_stmt_bind_param($masukin_komentar, "sii", $isi, $materi_id, $id_siswa);
+        mysqli_stmt_execute($masukin_komentar);
     }
     header("Location: materi_siswa.php");
     exit;
 }
 
-$stmt = mysqli_prepare($db,
+$ambil_materi = mysqli_prepare($db,
     "SELECT materi.id, materi.judul, materi.deskripsi, materi.file, materi.dibuat_pada, kelas.nama_kelas
      FROM materi
      JOIN kelas       ON kelas.id = materi.kelas_id
      JOIN kelas_siswa ON kelas_siswa.kelas_id = kelas.id
      WHERE kelas_siswa.siswa_id = ?
      ORDER BY kelas.nama_kelas, materi.dibuat_pada DESC");
-mysqli_stmt_bind_param($stmt, "i", $id_siswa);
-mysqli_stmt_execute($stmt);
-$materi = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+mysqli_stmt_bind_param($ambil_materi, "i", $id_siswa);
+mysqli_stmt_execute($ambil_materi);
+$materi = mysqli_fetch_all(mysqli_stmt_get_result($ambil_materi), MYSQLI_ASSOC);
 
 // Komentar yang sudah diterima, ditambah komentar milik sendiri
 $q = mysqli_prepare($db,

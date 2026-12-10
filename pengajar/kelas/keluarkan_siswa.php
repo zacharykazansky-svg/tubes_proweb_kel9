@@ -1,5 +1,6 @@
 <?php
 session_start();
+//menambahkan file koneksi.php yang berisi koneksi ke database
 include "../../config/koneksi.php";
 global $db;
 
@@ -13,7 +14,7 @@ $kelas_id    = (int) $_POST['kelas_id'];
 $siswa_id    = (int) $_POST['siswa_id'];
 
 // Hapus hanya jika kelas itu milik pengajar yang sedang login
-$stmt = mysqli_prepare(
+$hapus_kelas = mysqli_prepare(
     $db,
     "DELETE kelas_siswa FROM kelas_siswa
      JOIN kelas ON kelas.id = kelas_siswa.kelas_id
@@ -21,8 +22,8 @@ $stmt = mysqli_prepare(
        AND kelas_siswa.siswa_id = ?
        AND kelas.pengajar_id = ?"
 );
-mysqli_stmt_bind_param($stmt, "iii", $kelas_id, $siswa_id, $id_pengajar);
-mysqli_stmt_execute($stmt);
+mysqli_stmt_bind_param($hapus_kelas, "iii", $kelas_id, $siswa_id, $id_pengajar);
+mysqli_stmt_execute($hapus_kelas);
 
 header("Location: kelas_pengajar.php");
 exit;

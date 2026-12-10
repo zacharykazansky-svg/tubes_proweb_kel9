@@ -1,91 +1,44 @@
 <?php
-
-// session_start() WAJIB dipanggil paling atas (sebelum ada output HTML).
-// Fungsinya mengaktifkan "session", yaitu penyimpanan data sementara
-// di server yang mengingat pengguna selama dia berpindah halaman.
-// Contoh: setelah login, halaman lain bisa tahu "ini pengajar si A".
 session_start();
 
 // Memanggil file functions.php yang berisi koneksi database ($db).
 include "../../config/koneksi.php";
-// Memakai variabel koneksi $db yang dibuat di functions.php
 global $db;
 
-// Variabel untuk menyimpan pesan error. Kosong = belum ada error.
 $pesan = "";
 
-// Blok ini hanya jalan kalau tombol Login (name="submit") sudah ditekan.
 if (isset($_POST['submit'])) {
 
-    // Mengambil data dari form.
-    // trim() membuang spasi di awal/akhir supaya tidak salah cocok.
-    // Password sengaja tidak di-trim karena spasi bisa jadi bagian password.
     $password       = $_POST['password'];
     $nomor_pengajar = trim($_POST['nomor_pengajar']);
 
     // ---------- MENCARI PENGAJAR DI DATABASE ----------
-
-    // mysqli_prepare() menyiapkan query SQL dengan "placeholder" (?).
-    // Tanda ? adalah tempat kosong yang diisi nanti dengan data aman.
-    // Cara ini mencegah SQL Injection (serangan lewat input form).
-    // Query ini artinya: ambil data pengajar yang nomor_pengajar-nya cocok.
-    $stmt = mysqli_prepare(
+    $cari_pengajar = mysqli_prepare(
         $db,
         "SELECT id, username, password, nomor_pengajar
          FROM pengajar
          WHERE nomor_pengajar = ?"
     );
-
-    // mysqli_stmt_bind_param() mengisi tanda ? dengan variabel.
-    // "s" = satu parameter bertipe string.
-    // Jumlah huruf tipe HARUS sama dengan jumlah tanda ? di query.
-    mysqli_stmt_bind_param($stmt, "s", $nomor_pengajar);
-
-    // Menjalankan query yang sudah disiapkan
-    mysqli_stmt_execute($stmt);
-
-    // Mengambil hasil query dalam bentuk "result set" (tabel hasil)
-    $result = mysqli_stmt_get_result($stmt);
-
-    // mysqli_fetch_assoc() mengambil SATU baris hasil dan mengubahnya
-    // jadi array asosiatif, yaitu array yang kuncinya berupa nama kolom.
-    // Contoh hasil: $pengajar['username'], $pengajar['password'], dst.
-    // Kalau data tidak ditemukan, hasilnya NULL (dianggap false).
+    mysqli_stmt_bind_param($cari_pengajar, "s", $nomor_pengajar);
+    mysqli_stmt_execute($cari_pengajar);
+    $result = mysqli_stmt_get_result($cari_pengajar);
     $pengajar = mysqli_fetch_assoc($result);
 
     // ---------- MEMERIKSA PASSWORD ----------
-
-    // Kondisi ini punya dua syarat yang digabung dengan && (DAN):
-    //   1. $pengajar         -> data pengajar ketemu (bukan NULL)
-    //   2. password_verify() -> mencocokkan password yang diketik
-    //      dengan hash di database. Ini pasangan dari password_hash()
-    //      yang dipakai saat register. Kita tidak bisa membandingkan
-    //      pakai == karena password di database sudah di-hash.
-    // Karena pakai &&, kalau $pengajar kosong maka password_verify
-    // tidak dijalankan sama sekali (menghindari error).
     if ($pengajar && password_verify($password, $pengajar['password'])) {
-
         // Membuat ID session baru dan membuang yang lama.
         // Tujuannya keamanan: mencegah "session fixation"
         // (penyerang memakai ID session lama untuk membajak akun).
         // true = hapus file session lama.
         session_regenerate_id(true);
 
-        // Menyimpan data secukupnya ke session (TANPA password).
-        // Data ini bisa dibaca di halaman lain lewat $_SESSION[...]
         $_SESSION['id_pengajar']       = $pengajar['id'];
         $_SESSION['username_pengajar'] = $pengajar['username'];
         $_SESSION['nomor_pengajar']    = $pengajar['nomor_pengajar'];
 
-        // Mengarahkan (redirect) pengguna ke halaman pengajar
         header("Location: ../dashboard/halaman_pengajar.php");
-
-        // exit WAJIB setelah header Location supaya script berhenti
-        // dan tidak menjalankan kode di bawahnya.
         exit;
     } else {
-        // Pesan sengaja dibuat umum agar tidak membocorkan
-        // mana yang salah (nomor pengajar atau password).
         $pesan = "Nomor pengajar atau password salah.";
     }
 }
@@ -109,9 +62,6 @@ if (isset($_POST['submit'])) {
             <form action="" method="POST">
 
                 <h1>Login</h1>
-
-                <!-- Menampilkan pesan error hanya kalau $pesan tidak kosong.
-                     htmlspecialchars() mengamankan teks dari serangan XSS. -->
                 <?php if ($pesan): ?>
                     <p style="color:red;"><?= htmlspecialchars($pesan) ?></p>
                 <?php endif; ?>
